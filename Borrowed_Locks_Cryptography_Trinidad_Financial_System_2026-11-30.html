@@ -1,0 +1,1395 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Borrowed Locks</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=JetBrains+Mono:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400..600&display=swap">
+<style>
+/* Layout: one reading column (about 68ch) on a cool paper ground; figures break out to the full
+   1080px wrap; a dark navy band opens the page with a log-time ruler as the signature device. */
+:root{
+  --paper:#f3f5f7; --surface:#ffffff; --ink:#0e1620; --ink2:#44505c; --muted:#717c87; --rule:#dce1e6;
+  --band:#0d1a2c; --band-ink:#eef3f8; --band-muted:#9fb0c3; --band-rule:#26384f;
+  --accent:#1c59b3; --wash:#e8eef7;
+  --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --neutral-mark:#a9b2bb;
+  --good:#0ca30c; --warn:#fab219; --serious:#ec835a; --crit:#d03b3b;
+  --good-bg:#e3f4e3; --warn-bg:#fdf0cf; --serious-bg:#fbe5dc; --crit-bg:#f8dede; --flat-bg:#e9edf1;
+  --display:"Bricolage Grotesque","Inter","Segoe UI",system-ui,sans-serif;
+  --body:"Source Serif 4","Charter","Bitstream Charter","Georgia",serif;
+  --mono:"JetBrains Mono","DejaVu Sans Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#0b1016; --surface:#141a21; --ink:#eef1f4; --ink2:#bac3cc; --muted:#8a95a0; --rule:#27303a;
+    --band:#111d2e; --band-ink:#eef3f8; --band-muted:#9fb0c3; --band-rule:#2b3e57;
+    --accent:#77adf5; --wash:#18222f;
+    --s1:#3987e5; --s2:#d95926; --s3:#199e70; --neutral-mark:#5d6873;
+    --good-bg:#12301a; --warn-bg:#3a2e0c; --serious-bg:#3b2218; --crit-bg:#3d1a1a; --flat-bg:#212a33;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0b1016; --surface:#141a21; --ink:#eef1f4; --ink2:#bac3cc; --muted:#8a95a0; --rule:#27303a;
+  --band:#111d2e; --band-ink:#eef3f8; --band-muted:#9fb0c3; --band-rule:#2b3e57;
+  --accent:#77adf5; --wash:#18222f;
+  --s1:#3987e5; --s2:#d95926; --s3:#199e70; --neutral-mark:#5d6873;
+  --good-bg:#12301a; --warn-bg:#3a2e0c; --serious-bg:#3b2218; --crit-bg:#3d1a1a; --flat-bg:#212a33;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:18px;line-height:1.62;margin:0;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+.wrap{max-width:1080px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+a{color:var(--accent);text-underline-offset:2px}
+a:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* ---------- hero band ---------- */
+.band{background:var(--band);color:var(--band-ink)}
+.band .wrap{padding-block:56px 40px}
+.kicker{font-family:var(--mono);font-size:12.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--band-muted);margin:0 0 22px}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(44px,8.4vw,104px);line-height:.94;letter-spacing:-.035em;margin:0 0 22px;text-wrap:balance}
+.dek{font-family:var(--body);font-size:clamp(19px,2.3vw,25px);line-height:1.38;max-width:34em;margin:0 0 26px;color:var(--band-ink)}
+.byline{font-family:var(--mono);font-size:12.5px;letter-spacing:.04em;color:var(--band-muted);margin:0;max-width:none}
+.byline a{color:var(--band-ink)}
+.hero-ruler{margin:38px 0 0;border-top:1px solid var(--band-rule);padding-top:22px}
+.hero-ruler figcaption{font-family:var(--display);font-size:14px;color:var(--band-muted);max-width:60em;margin-top:10px;line-height:1.45}
+.hero-ruler svg{display:block;width:100%;height:auto;min-width:640px}
+.scrollx{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.hr-axis{stroke:var(--band-rule);stroke-width:1}
+.hr-tick{font-family:var(--mono);font-size:12px;fill:var(--band-muted)}
+.hr-lab{font-family:var(--display);font-size:14px;fill:var(--band-ink);font-weight:600}
+.hr-sub{font-family:var(--display);font-size:12.5px;fill:var(--band-muted)}
+.hr-dot{fill:#5b9df0;stroke:var(--band);stroke-width:2}
+.hr-proj{fill:var(--band);stroke:#f08a5d;stroke-width:2.5}
+.hr-stem{stroke:#5b9df0;stroke-width:1.5}
+.hr-stem.p{stroke:#f08a5d;stroke-dasharray:3 3}
+.hr-span{stroke:#f08a5d;stroke-width:2;stroke-dasharray:4 4;fill:none}
+
+/* ---------- stat row ---------- */
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-bottom:1px solid var(--rule);margin:0}
+.stat{padding:26px 22px 24px 0;border-right:1px solid var(--rule);margin-right:22px;min-width:0}
+.stat:last-child{border-right:0;margin-right:0;padding-right:0}
+.stat b{display:block;font-family:var(--display);font-weight:700;font-size:clamp(30px,4vw,44px);letter-spacing:-.02em;line-height:1.05}
+.stat span{display:block;font-family:var(--display);font-size:14.5px;line-height:1.4;color:var(--ink2);margin-top:8px}
+.stat small{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+@media (max-width:820px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat{border-right:0;margin-right:0;padding-right:14px;border-bottom:1px solid var(--rule)}.stat:nth-last-child(-n+2){border-bottom:0}}
+@media (max-width:440px){.stats{grid-template-columns:1fr}.stat:nth-last-child(2){border-bottom:1px solid var(--rule)}}
+
+/* ---------- prose ---------- */
+main{padding-block:8px 80px}
+section{padding-top:64px}
+.eyebrow{font-family:var(--mono);font-size:12.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--accent);margin:0 0 10px}
+h2{font-family:var(--display);font-weight:750;font-size:clamp(30px,4.6vw,48px);line-height:1.04;letter-spacing:-.025em;margin:0 0 22px;max-width:19em;text-wrap:balance}
+h3{font-family:var(--display);font-weight:700;font-size:clamp(21px,2.4vw,25px);line-height:1.2;letter-spacing:-.01em;margin:44px 0 12px;max-width:28em;text-wrap:balance}
+h4{font-family:var(--display);font-weight:700;font-size:17px;margin:26px 0 6px}
+p,ul,ol{max-width:68ch;margin:0 0 18px}
+ul,ol{padding-left:22px}
+li{margin-bottom:9px}
+li::marker{color:var(--muted)}
+strong{font-weight:650}
+.lede{font-size:21px;line-height:1.52;color:var(--ink)}
+sup.ref{font-family:var(--mono);font-size:10.5px;line-height:0;letter-spacing:0;margin-left:1px;white-space:nowrap}
+sup.ref a{text-decoration:none;color:var(--accent);padding:0 1px}
+sup.ref a:hover{text-decoration:underline}
+.note{font-family:var(--display);font-size:14px;line-height:1.5;color:var(--muted);max-width:76ch}
+.toc{list-style:none;padding:0;margin:26px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 34px;max-width:none;font-family:var(--display);font-size:16px}
+.toc li{border-top:1px solid var(--rule);padding:11px 0;margin:0;display:flex;gap:14px;align-items:baseline}
+.toc span{font-family:var(--mono);font-size:12px;color:var(--muted);flex:none;width:2.2em}
+.toc a{color:var(--ink);text-decoration:none}.toc a:hover{color:var(--accent);text-decoration:underline}
+@media (max-width:700px){.toc{grid-template-columns:1fr}}
+
+/* ---------- judgement callout ---------- */
+.verdict{background:var(--band);color:var(--band-ink);padding:26px 28px;margin:30px 0;max-width:none}
+.verdict p{max-width:66ch;margin:0;font-size:20px;line-height:1.5}
+.verdict .eyebrow{color:var(--band-muted)}
+.aside{border-left:3px solid var(--accent);background:var(--wash);padding:18px 22px;margin:28px 0;max-width:74ch}
+.aside p,.aside ul{font-size:16.5px;line-height:1.55;margin-bottom:10px;max-width:none}
+.aside p:last-child,.aside ul:last-child{margin-bottom:0}
+.aside h4{margin:0 0 8px}
+
+/* ---------- figures ---------- */
+figure.fig{margin:34px 0 38px;background:var(--surface);border:1px solid var(--rule);padding:24px 24px 18px}
+.fig h4{font-family:var(--display);font-size:19px;font-weight:700;margin:0 0 4px;letter-spacing:-.005em;max-width:46em}
+.fig .sub{font-family:var(--display);font-size:14.5px;color:var(--ink2);margin:0 0 16px;max-width:64em;line-height:1.45}
+.fig figcaption{font-family:var(--display);font-size:13px;color:var(--muted);margin-top:14px;line-height:1.5;max-width:86em}
+.fig figcaption a{color:var(--muted)}
+.chart{display:block;width:100%;height:auto}
+.plot{overflow-x:auto}
+.plot .chart{min-width:680px}
+.plot.narrow .chart{min-width:520px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 20px;font-family:var(--display);font-size:13.5px;color:var(--ink2);margin:0 0 12px;padding:0;list-style:none;max-width:none}
+.legend li{display:flex;align-items:center;gap:7px;margin:0}
+.key{width:12px;height:12px;border-radius:50%;flex:none}
+.key.sq{border-radius:2px}.key.line{width:20px;height:0;border-radius:0;border-top:2.5px solid}
+.key.dash{width:20px;height:0;border-radius:0;border-top:2.5px dashed}
+.k1{background:var(--s1);border-color:var(--s1)}.k2{background:var(--s2);border-color:var(--s2)}.k3{background:var(--s3)}
+.kn{background:var(--neutral-mark)}.kn.sq{opacity:.5}.kfan{background:var(--s1);opacity:.22;border-radius:2px}
+.key.line.k1,.key.dash.k1,.key.dash.k2{background:none}
+.khollow{background:var(--surface);border:2px solid var(--s1)}
+
+/* svg ink */
+.chart text{font-family:var(--display)}
+.tick{font-size:12.5px;fill:var(--muted);font-variant-numeric:tabular-nums}
+.grid{stroke:var(--rule);stroke-width:1}
+.axis{stroke:var(--neutral-mark);stroke-width:1}
+.ref{stroke:var(--rule);stroke-width:1}
+svg .ref{stroke:var(--neutral-mark);stroke-width:1;stroke-dasharray:1 0;opacity:.7}
+.reflab{font-size:13px;fill:var(--ink2);font-weight:600}
+.vmark{stroke:var(--ink2);stroke-width:1;opacity:.55}
+.vlab{font-size:12px;fill:var(--ink2);font-weight:600}
+.fan{fill:var(--s1);opacity:.11}
+.trend{fill:none;stroke:var(--s1);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.trend.dash{stroke-dasharray:6 5}
+.fast{fill:none;stroke:var(--s2);stroke-width:2;stroke-dasharray:6 5;stroke-linecap:round}
+.pt{stroke:var(--surface);stroke-width:2;cursor:default}
+.pt.sota,.pt.dfn{fill:var(--s1)}
+.pt.other{fill:var(--neutral-mark)}
+.pt.atk,.pt.fastpt,.pt.extra{fill:var(--s2)}
+.pt.proj{fill:var(--surface);stroke:var(--s1);stroke-width:2.5}
+.pt.g3{fill:var(--s3)}
+.whisk{stroke:var(--s1);stroke-width:1.5;opacity:.5}
+.ptlab{font-size:12.5px;fill:var(--ink2)}
+.ptlab.strong,.barlab.strong{fill:var(--ink);font-weight:700}
+.linelab{font-size:12.5px;fill:var(--ink2);font-weight:600}
+.lane{font-family:var(--mono)!important;font-size:11px;letter-spacing:.09em;fill:var(--muted)}
+.stem{stroke-width:1.5;opacity:.5}.stem.atk{stroke:var(--s2)}.stem.dfn{stroke:var(--s1)}
+.bar{fill:var(--neutral-mark)}.bar.hl{fill:var(--s1)}.bar.b2{fill:var(--s2)}
+.barlab{font-size:13.5px;fill:var(--ink2)}
+.barval{font-size:13px;fill:var(--ink);font-weight:650;font-variant-numeric:tabular-nums}
+.rng{stroke:var(--s1);stroke-width:6;stroke-linecap:round;opacity:.22}
+.rng.thin{stroke-width:2;opacity:.35}
+.stepline{fill:none;stroke-width:2;stroke-linejoin:round;opacity:.55}.stepline.sota{stroke:var(--s1)}.stepline.atk{stroke:var(--s2)}
+.wf.cov{fill:var(--s1)}.wf.miss{fill:var(--neutral-mark);opacity:.45}.wf.new{fill:var(--s2)}
+.waffle{max-width:760px}
+
+/* ---------- tooltip ---------- */
+#tip{position:fixed;z-index:50;pointer-events:none;background:var(--ink);color:var(--paper);font-family:var(--display);font-size:13px;line-height:1.4;padding:8px 11px;max-width:300px;border-radius:3px;box-shadow:0 4px 18px rgba(0,0,0,.25)}
+
+/* ---------- tables ---------- */
+.tablewrap{overflow-x:auto;margin:26px 0 30px;border:1px solid var(--rule);background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-family:var(--display);font-size:14.5px;line-height:1.45;min-width:640px}
+th{font-family:var(--mono);font-weight:500;font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;text-align:left;color:var(--muted);padding:12px 14px;border-bottom:1px solid var(--rule);vertical-align:bottom;white-space:nowrap}
+td{padding:12px 14px;border-bottom:1px solid var(--rule);vertical-align:top;color:var(--ink2)}
+tr:last-child td{border-bottom:0}
+td:first-child{color:var(--ink);font-weight:600}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td b{color:var(--ink)}
+.pill{display:inline-flex;align-items:center;gap:6px;font-family:var(--display);font-size:12.5px;font-weight:650;padding:3px 9px 3px 7px;border-radius:99px;white-space:nowrap;color:var(--ink)}
+.pill i{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block}
+.pill.good{background:var(--good-bg)}.pill.good i{background:var(--good)}
+.pill.part{background:var(--warn-bg)}.pill.part i{background:var(--warn);border-radius:1px;transform:rotate(45deg)}
+.pill.late{background:var(--serious-bg)}.pill.late i{background:var(--serious);border-radius:1px}
+.pill.miss{background:var(--crit-bg)}.pill.miss i{background:var(--crit);border-radius:0;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.pill.flat{background:var(--flat-bg)}.pill.flat i{background:var(--neutral-mark)}
+.pips{display:inline-flex;gap:3px;vertical-align:middle;margin-right:8px}
+.pips i{width:13px;height:8px;background:var(--rule);display:inline-block}
+.pips i.on{background:var(--s1)}.pips i.half{background:linear-gradient(90deg,var(--s1) 50%,var(--rule) 50%)}
+
+.tally table{font-size:13px;min-width:900px;table-layout:fixed}.tally th:nth-child(1){width:7%}.tally th:nth-child(2){width:20%}.tally th:nth-child(3){width:11%}.tally th:nth-child(4){width:32%}.tally th:nth-child(5){width:9%}.tally th:nth-child(6){width:8%}.tally th:nth-child(7){width:13%}.tally td{overflow-wrap:break-word;hyphens:auto}.tally th{white-space:normal}.tally td{padding:8px 10px}.tally td:first-child{white-space:nowrap;font-weight:500}
+/* ---------- timeline ---------- */
+.timeline{list-style:none;padding:0;margin:30px 0 34px;max-width:none;border-top:1px solid var(--rule)}
+.timeline li{display:grid;grid-template-columns:92px minmax(0,1fr);gap:18px;padding:16px 0;border-bottom:1px solid var(--rule);margin:0}
+.timeline time{font-family:var(--mono);font-size:13px;color:var(--ink);font-weight:600;padding-top:3px}
+.timeline h4{margin:0 0 4px;font-size:17.5px}
+.timeline p{font-size:16px;line-height:1.5;margin:0;max-width:74ch;color:var(--ink2)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.tag{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border:1px solid var(--rule);color:var(--muted);border-radius:2px}
+.tag.ai{border-color:var(--s2);color:var(--ink)}.tag.fin{border-color:var(--s1);color:var(--ink)}.tag.tt{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+@media (max-width:560px){.timeline li{grid-template-columns:1fr;gap:4px}}
+
+/* ---------- two-column compare ---------- */
+.versus{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;margin:30px 0 34px;border:1px solid var(--rule);background:var(--surface)}
+.versus>div{padding:24px 26px;min-width:0}
+.versus>div+div{border-left:1px solid var(--rule)}
+.versus h4{margin:0 0 4px;font-size:19px}
+.versus .cap{font-family:var(--mono);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 14px}
+.versus ul{font-family:var(--display);font-size:15.5px;line-height:1.48;color:var(--ink2);margin:0;padding-left:18px;max-width:none}
+.versus li{margin-bottom:10px}
+.versus .atk{border-top:4px solid var(--s2)}.versus .dfn{border-top:4px solid var(--s1)}
+@media (max-width:760px){.versus{grid-template-columns:1fr}.versus>div+div{border-left:0;border-top:1px solid var(--rule)}}
+
+/* ---------- action list ---------- */
+ol.actions{list-style:none;counter-reset:act;padding:0;margin:28px 0 30px;max-width:none;border-top:1px solid var(--rule)}
+ol.actions li{counter-increment:act;display:grid;grid-template-columns:54px minmax(0,1fr);gap:0 14px;padding:18px 0;border-bottom:1px solid var(--rule);margin:0}
+ol.actions li::before{content:counter(act,decimal-leading-zero);font-family:var(--mono);font-size:13px;color:var(--accent);padding-top:4px;grid-row:1 / span 2}
+ol.actions h4{margin:0 0 4px;font-size:18px;grid-column:2}
+ol.actions p{margin:0;font-size:16.5px;line-height:1.52;color:var(--ink2);max-width:76ch;grid-column:2}
+/* ---------- system map ---------- */
+.dg-box{fill:var(--surface);stroke:var(--neutral-mark);stroke-width:1}
+.dg-users{fill:var(--wash);stroke:none}
+.dg-core{fill:var(--band);stroke:none}
+.dg-grp{fill:none;stroke:var(--s2);stroke-width:1.5;stroke-dasharray:5 4}
+.dg-out{fill:none;stroke:var(--neutral-mark);stroke-width:1;stroke-dasharray:2 4}
+.dg-line{stroke:var(--neutral-mark);stroke-width:1.5}
+.dg-t{font-size:14.5px;font-weight:700;fill:var(--ink)}
+.dg-s{font-size:12.5px;fill:var(--ink2)}
+.dg-n{font-size:13px;font-weight:650;fill:var(--ink);font-variant-numeric:tabular-nums}
+.dg-cap{font-family:var(--mono)!important;font-size:11px;letter-spacing:.07em;fill:var(--s2)}
+.dg-capn{font-family:var(--mono)!important;font-size:11px;letter-spacing:.07em;fill:var(--muted)}
+.dg-ct{font-size:17px;font-weight:700;fill:var(--band-ink)}
+.dg-cs{font-size:13px;fill:var(--band-muted)}
+/* ---------- sources ---------- */
+.sources{font-family:var(--display);font-size:13.5px;line-height:1.5;color:var(--ink2);padding-left:0;list-style:none;max-width:none;columns:2;column-gap:40px}
+.sources li{break-inside:avoid;margin-bottom:9px;padding-left:2.6em;text-indent:-2.6em;overflow-wrap:anywhere}
+.sources .n{font-family:var(--mono);font-size:11.5px;color:var(--muted);display:inline-block;width:2.6em;text-indent:0}
+.sources a{color:var(--ink2)}
+@media (max-width:820px){.sources{columns:1}}
+footer{border-top:1px solid var(--rule);margin-top:64px;padding-top:22px}
+footer p{font-family:var(--display);font-size:13.5px;color:var(--muted);max-width:86ch}
+
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+@media print{
+  body{font-size:10.6pt;background:#fff}
+  .wrap{max-width:none;padding-left:0;padding-right:0}
+  .band .wrap{padding:26px 22px 22px}
+  .band{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  figure.fig,.tablewrap,.versus,.verdict,.aside,.timeline li,.stat,ol.actions li{break-inside:avoid}
+  h2,h3,h4,.eyebrow{break-after:avoid;break-inside:avoid}
+  section>.eyebrow{break-before:auto}
+  .toc{break-inside:avoid}
+  .timeline li{padding:9px 0}
+  .timeline p{font-size:9.6pt}
+  .timeline h4{font-size:11pt}
+  .lede{font-size:12pt}
+  .verdict p{font-size:11.5pt}
+  h1{font-size:54pt}
+  section{padding-top:34px}
+  #tip{display:none!important}
+  .plot .chart,.hero-ruler svg{min-width:0}
+  table{min-width:0;font-size:8.6pt}
+  .tally table{font-size:7.2pt;min-width:0}
+  .tally td{padding:4px 5px}
+  .tally tr{break-inside:avoid}
+  .sources{font-size:8pt}
+  figure.fig,.tablewrap,.versus,.verdict,.pill,.aside,.pips i,.tag.tt,.chart{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  a{text-decoration:none}
+}
+
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <p class="kicker">Economic research · Third report in the AI and cyber series · 30 November 2026</p>
+    <h1>Borrowed Locks</h1>
+    <p class="dek">Trinidad and Tobago's money moves through a handful of shared systems, and every one is held shut by mathematics the country did not write, does not inventory and has no plan to replace. In 2026 that mathematics came under pressure from three directions at once.</p>
+    <p class="byline">Shane Dante Bideshi · Follows <a href="https://github.com/WeUpFR/Economic-Reports/blob/claude/gifted-tesla-5c581m/Trinidad_Financial_Sector_AI_Cyber_Readiness_2026-10-28.md">“Ready for machine-speed attackers?”</a> (October) and <a href="https://github.com/WeUpFR/Economic-Reports/blob/claude/inspiring-sagan-e017tz/Four_Weeks_Later_AI_Cyber_Follow_Up_2026-11-27.md">“Four Weeks Later”</a> (27 November)</p>
+    <figure class="hero-ruler">
+      <div class="scrollx"><svg viewBox="0 0 1040 190" role="img" aria-label="Published estimates of the physical qubits needed to break RSA-2048, falling from 20 million in 2019 to about 23,000 in October 2026">
+<line x1="30" x2="1000" y1="112" y2="112" class="hr-axis"/>
+<line x1="30.0" x2="30.0" y1="106" y2="118" class="hr-axis"/>
+<text x="30.0" y="138" class="hr-tick" text-anchor="start">100 million</text>
+<line x1="272.5" x2="272.5" y1="106" y2="118" class="hr-axis"/>
+<text x="272.5" y="138" class="hr-tick" text-anchor="middle">10 million</text>
+<line x1="515.0" x2="515.0" y1="106" y2="118" class="hr-axis"/>
+<text x="515.0" y="138" class="hr-tick" text-anchor="middle">1 million</text>
+<line x1="757.5" x2="757.5" y1="106" y2="118" class="hr-axis"/>
+<text x="757.5" y="138" class="hr-tick" text-anchor="middle">100,000</text>
+<line x1="1000.0" x2="1000.0" y1="106" y2="118" class="hr-axis"/>
+<text x="1000.0" y="138" class="hr-tick" text-anchor="end">10,000 qubits</text>
+<line x1="199.5" x2="199.5" y1="96.0" y2="112" class="hr-stem"/>
+<circle cx="199.5" cy="112" r="6" class="hr-dot"/>
+<text x="199.5" y="76.0" class="hr-lab" text-anchor="start">2019</text>
+<text x="199.5" y="91.0" class="hr-sub" text-anchor="start">20 million qubits</text>
+<line x1="515.0" x2="515.0" y1="64.0" y2="112" class="hr-stem"/>
+<circle cx="515.0" cy="112" r="6" class="hr-dot"/>
+<text x="515.0" y="44.0" class="hr-lab" text-anchor="middle">May 2025</text>
+<text x="515.0" y="59.0" class="hr-sub" text-anchor="middle">under 1 million</text>
+<line x1="757.5" x2="757.5" y1="96.0" y2="112" class="hr-stem"/>
+<circle cx="757.5" cy="112" r="6" class="hr-dot"/>
+<text x="757.5" y="76.0" class="hr-lab" text-anchor="middle">February 2026</text>
+<text x="757.5" y="91.0" class="hr-sub" text-anchor="middle">under 100,000</text>
+<line x1="914.2" x2="914.2" y1="64.0" y2="112" class="hr-stem p"/>
+<circle cx="914.2" cy="112" r="7" class="hr-proj"/>
+<text x="914.2" y="44.0" class="hr-lab" text-anchor="middle">October 2026</text>
+<text x="914.2" y="59.0" class="hr-sub" text-anchor="middle">about 23,000</text>
+</svg></div>
+      <figcaption>Published estimates of the size of quantum computer needed to break a 2,048-bit RSA key, in physical qubits, by year. These are calculations, not machines: the best hardware in 2026 has shown 48 to 70 error-corrected qubits against the roughly 1,200 or more an attack needs. Scale is logarithmic.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="stats">
+    <div class="stat"><small>On paper</small><b>900×</b><span>Fall since 2019 in the estimated size of machine needed to break the RSA keys that sign payments and certificates.</span></div>
+    <div class="stat"><small>On ordinary computers</small><b>3 records</b><span>Large RSA numbers factored in ten weeks this autumn by AI-assisted projects, after six and a half years with none.</span></div>
+    <div class="stat"><small>Trinidad and Tobago</small><b>2.5× GDP</b><span>Value settled each year through one Central Bank system. One bank-owned company runs all three retail systems that feed it.</span></div>
+    <div class="stat"><small>Local preparation</small><b>0</b><span>Trinidad and Tobago documents found that mention replacing today's cryptography, or require anyone to list the keys they hold.</span></div>
+  </div>
+</div>
+
+<main class="wrap">
+
+<section id="short">
+  <p class="eyebrow">The short version</p>
+  <h2>The locks still hold. The margin is shrinking, and Trinidad and Tobago is not watching it.</h2>
+  <p class="lede">The first two reports in this series were about attackers getting faster. This one is about the thing they are trying to get past. It looks at the systems Trinidad and Tobago's finance runs on, the cryptography that protects them, what happened to that cryptography in 2026, and what defence firms said this week about AI-driven attacks.</p>
+
+  <ul>
+    <li><strong>Five systems carry almost everything.</strong> The Central Bank's settlement system, safe-tt, settled TT$450 billion in the last fiscal year, about two and a half times national output. Every retail system settles into it. One company, Infolink, owned by four banks, is licensed to run all three of those retail systems.<sup class="ref"><a href="#src-1" aria-label="Source 1">1</a>,<a href="#src-2" aria-label="Source 2">2</a></sup></li>
+    <li><strong>Nothing strong has been broken.</strong> As of 30 November no one has publicly broken any lock a properly configured bank uses today.<sup class="ref"><a href="#src-3" aria-label="Source 3">3</a></sup></li>
+    <li><strong>But the distance to a break shortened three ways in 2026.</strong> The estimated size of a code-breaking quantum computer fell from about a million qubits to about 23,000 on paper.<sup class="ref"><a href="#src-4" aria-label="Source 4">4</a>,<a href="#src-5" aria-label="Source 5">5</a></sup> AI-assisted projects broke three factoring records on ordinary hardware in ten weeks.<sup class="ref"><a href="#src-6" aria-label="Source 6">6</a>,<a href="#src-7" aria-label="Source 7">7</a>,<a href="#src-8" aria-label="Source 8">8</a></sup> And an AI model produced original code-breaking research that forced a candidate standard to be withdrawn.<sup class="ref"><a href="#src-9" aria-label="Source 9">9</a></sup></li>
+    <li><strong>Old locks are already unsafe.</strong> A 1,024-bit RSA key can now be broken for an estimated US$30 million, and signatures on one were forged through a bank-grade security module.<sup class="ref"><a href="#src-6" aria-label="Source 6">6</a>,<a href="#src-10" aria-label="Source 10">10</a></sup> Any such key still in service anywhere should be treated as broken.</li>
+    <li><strong>What fails first is trust.</strong> A broken signature scheme lets an attacker pose as a bank or forge a payment instruction. The world has set dates to prevent that: the United States deprecates RSA and elliptic-curve cryptography after 2030, and Singapore proposes that its banks have critical systems moved by the end of 2030.<sup class="ref"><a href="#src-11" aria-label="Source 11">11</a>,<a href="#src-12" aria-label="Source 12">12</a></sup></li>
+    <li><strong>Trinidad and Tobago has no date, no plan and no inventory.</strong> The Central Bank's cybersecurity guideline uses the word “encrypt” once and says nothing on keys, certificates or replacing algorithms.<sup class="ref"><a href="#src-13" aria-label="Source 13">13</a></sup> The timetable will be set by foreign suppliers.</li>
+    <li><strong>The structure is the larger weakness.</strong> Published records show a settlement system whose recovery was tested only on paper as of 2022, a cheque-clearing fault that misstated public revenue by up to TT$3.4 billion, a government-securities system overseen by no one, and an identity platform that a state company says accepted false documents in testing.<sup class="ref"><a href="#src-14" aria-label="Source 14">14</a>,<a href="#src-15" aria-label="Source 15">15</a>,<a href="#src-16" aria-label="Source 16">16</a>,<a href="#src-17" aria-label="Source 17">17</a></sup></li>
+    <li><strong>This week's attackers stole keys instead of breaking them.</strong> Defence firms reported October incident volumes up 30% to 100%, AI agents issuing commands every 1.4 seconds, and campaigns that took tens of thousands of credentials and, in one case, an organisation's certificate-authority files. Several firms caution that the AI share is unmeasured.<sup class="ref"><a href="#src-18" aria-label="Source 18">18</a>,<a href="#src-19" aria-label="Source 19">19</a>,<a href="#src-20" aria-label="Source 20">20</a>,<a href="#src-21" aria-label="Source 21">21</a></sup></li>
+  </ul>
+
+  <div class="verdict">
+    <p class="eyebrow">Judgment</p>
+    <p>Trinidad and Tobago's financial locks are the same ones the rest of the world uses, and today they hold. Its weakness is everything around them: a few shared systems, thin public evidence that they can recover, rules that never mention keys, and no one responsible for changing the locks when the world does. On cryptographic resilience this report scores the country about 1.7 out of 5. The cheapest fixes are available now, because several of the systems that matter most have not been built yet.</p>
+  </div>
+
+  <ol class="toc">
+    <li><span>01</span><a href="#plumbing">The plumbing: what the financial system runs on</a></li>
+    <li><span>02</span><a href="#locks">The locks: where cryptography sits in it</a></li>
+    <li><span>03</span><a href="#year">The year the locks got weaker</a></li>
+    <li><span>04</span><a href="#next">What happens if it continues</a></li>
+    <li><span>05</span><a href="#weak">How weak is Trinidad and Tobago's position?</a></li>
+    <li><span>06</span><a href="#firms">What defence firms said this week</a></li>
+    <li><span>07</span><a href="#do">What to do</a></li>
+    <li><span>08</span><a href="#method">Sources and method</a></li>
+  </ol>
+  <p class="note" style="margin-top:18px">Scope: published documents only, read on 30 November 2026. No system was scanned, probed or tested, and this report describes no method of attack. Scores and odds are the author's judgments. Numbers in brackets link to the source list.</p>
+</section>
+
+<section id="plumbing">
+  <p class="eyebrow">01 · The plumbing</p>
+  <h2>Five systems carry almost everything</h2>
+  <p class="lede">Trinidad and Tobago's financial system is small enough to draw on one page. Almost every salary, pension, card payment, cheque, tax receipt and bond trade in the country passes through one of five shared systems, and all of them end at the same place.</p>
+
+  <figure class="fig">
+    <h4>Every payment system in the country settles through one account-holder</h4>
+    <p class="sub">The shared systems under Trinidad and Tobago's financial sector, who runs each, and what each carried in 2025.</p>
+    <div class="plot"><svg viewBox="0 0 980 352" role="img" class="chart" aria-label="Diagram: banks and their customers use LINX, the clearing house and cheque clearing, all run by Infolink, plus the government securities system and the stock exchange; all five settle in the Central Bank's safe-tt system. Swift and the international card schemes sit outside.">
+<rect x="0" y="0" width="742" height="52" rx="4" class="dg-users"/>
+<text x="371.0" y="22" class="dg-t" text-anchor="middle">Eight commercial banks</text>
+<text x="371.0" y="40" class="dg-s" text-anchor="middle">and through them households, shops, employers, the government, pension funds and credit unions</text>
+<rect x="1.0" y="74" width="439.0" height="124" rx="6" class="dg-grp"/>
+<line x1="70.0" x2="70.0" y1="52" y2="86" class="dg-line"/>
+<line x1="70.0" x2="70.0" y1="186" y2="262" class="dg-line"/>
+<rect x="8.0" y="86" width="124" height="100" rx="4" class="dg-box"/>
+<text x="70.0" y="110" class="dg-t" text-anchor="middle">LINX</text>
+<text x="70.0" y="129" class="dg-s" text-anchor="middle">Debit cards, ATMs</text>
+<text x="70.0" y="152" class="dg-n" text-anchor="middle">85.1m payments</text>
+<text x="70.0" y="170" class="dg-n" text-anchor="middle">TT$24.1bn</text>
+<line x1="220.5" x2="220.5" y1="52" y2="86" class="dg-line"/>
+<line x1="220.5" x2="220.5" y1="186" y2="262" class="dg-line"/>
+<rect x="158.5" y="86" width="124" height="100" rx="4" class="dg-box"/>
+<text x="220.5" y="110" class="dg-t" text-anchor="middle">Clearing house</text>
+<text x="220.5" y="129" class="dg-s" text-anchor="middle">Salaries, transfers</text>
+<text x="220.5" y="152" class="dg-n" text-anchor="middle">21.6m payments</text>
+<text x="220.5" y="170" class="dg-n" text-anchor="middle">TT$191.1bn</text>
+<line x1="371.0" x2="371.0" y1="52" y2="86" class="dg-line"/>
+<line x1="371.0" x2="371.0" y1="186" y2="262" class="dg-line"/>
+<rect x="309.0" y="86" width="124" height="100" rx="4" class="dg-box"/>
+<text x="371.0" y="110" class="dg-t" text-anchor="middle">Cheque clearing</text>
+<text x="371.0" y="129" class="dg-s" text-anchor="middle">From cheque images</text>
+<text x="371.0" y="152" class="dg-n" text-anchor="middle">5.6m cheques</text>
+<text x="371.0" y="170" class="dg-n" text-anchor="middle">TT$81.9bn</text>
+<line x1="521.5" x2="521.5" y1="52" y2="86" class="dg-line"/>
+<line x1="521.5" x2="521.5" y1="186" y2="262" class="dg-line"/>
+<rect x="451.5" y="86" width="140" height="100" rx="4" class="dg-box"/>
+<text x="521.5" y="110" class="dg-t" text-anchor="middle">Govt securities</text>
+<text x="521.5" y="129" class="dg-s" text-anchor="middle">Bonds and bills</text>
+<text x="521.5" y="152" class="dg-n" text-anchor="middle">Central Bank</text>
+<text x="521.5" y="170" class="dg-n" text-anchor="middle">No overseer</text>
+<line x1="672.0" x2="672.0" y1="52" y2="86" class="dg-line"/>
+<line x1="672.0" x2="672.0" y1="186" y2="262" class="dg-line"/>
+<rect x="602.0" y="86" width="140" height="100" rx="4" class="dg-box"/>
+<text x="672.0" y="110" class="dg-t" text-anchor="middle">Stock exchange</text>
+<text x="672.0" y="129" class="dg-s" text-anchor="middle">Shares, depository</text>
+<text x="672.0" y="152" class="dg-n" text-anchor="middle">TTSE and TTCD</text>
+<text x="672.0" y="170" class="dg-n" text-anchor="middle"></text>
+<text x="6.0" y="216" class="dg-cap">ONE OPERATOR FOR ALL THREE: INFOLINK, OWNED BY FOUR BANKS</text>
+<rect x="0" y="262" width="742" height="86" rx="4" class="dg-core"/>
+<text x="371.0" y="292" class="dg-ct" text-anchor="middle">safe-tt · the Central Bank's settlement system</text>
+<text x="371.0" y="314" class="dg-cs" text-anchor="middle">Final settlement for everything above · TT$450 billion a year, about 2.5 times GDP</text>
+<text x="371.0" y="333" class="dg-cs" text-anchor="middle">Owned, operated and overseen by the Central Bank</text>
+<line x1="742" x2="774" y1="26" y2="26" class="dg-line"/>
+<rect x="774" y="0" width="205" height="348" rx="6" class="dg-out"/>
+<text x="788" y="24" class="dg-capn">OUTSIDE THESE SYSTEMS</text>
+<text x="788" y="62" class="dg-t">Swift</text>
+<text x="788" y="81" class="dg-s">Cross-border payments to</text>
+<text x="788" y="98" class="dg-s">correspondent banks abroad</text>
+<text x="788" y="142" class="dg-t">Visa and Mastercard</text>
+<text x="788" y="161" class="dg-s">Credit cards, settled through</text>
+<text x="788" y="178" class="dg-s">the card companies</text>
+<text x="788" y="205" class="dg-n">35.3m payments</text>
+<text x="788" y="223" class="dg-n">TT$16.7bn</text>
+<text x="788" y="270" class="dg-t">Not yet built</text>
+<text x="788" y="289" class="dg-s">Instant payments, bought</text>
+<text x="788" y="306" class="dg-s">from India's payments</text>
+<text x="788" y="323" class="dg-s">body in 2024; no launch date</text>
+</svg></div>
+    <figcaption>Values are for calendar 2025 except safe-tt, which is for the fiscal year to September 2025. “2.5 times GDP” is the author's calculation from the Central Bank's figures. Sources:<sup class="ref"><a href="#src-1" aria-label="Source 1">1</a>,<a href="#src-22" aria-label="Source 22">22</a>,<a href="#src-16" aria-label="Source 16">16</a>,<a href="#src-2" aria-label="Source 2">2</a>,<a href="#src-23" aria-label="Source 23">23</a></sup></figcaption>
+  </figure>
+
+  <div class="tablewrap"><table>
+    <thead><tr><th>System</th><th>What it does</th><th>Who runs it</th><th>Scale, 2025</th><th>Technology on the public record</th></tr></thead>
+    <tbody>
+      <tr><td>safe-tt</td><td>Settles large and urgent payments one at a time, and the end-of-day balances of every other system.</td><td>The Central Bank, which owns, operates and oversees it.</td><td>TT$450 billion settled; eight commercial banks connect directly.<sup class="ref"><a href="#src-1" aria-label="Source 1">1</a>,<a href="#src-16" aria-label="Source 16">16</a></sup></td><td>Live since 2004. Upgraded in April 2025 to the new Swift message format. Current supplier not published.<sup class="ref"><a href="#src-1" aria-label="Source 1">1</a></sup></td></tr>
+      <tr><td>Automated clearing house</td><td>Salaries, supplier payments and transfers under TT$500,000, in batches.</td><td>Infolink Services, owned by First Citizens, RBC, Republic and Scotiabank.</td><td>21.6 million payments worth TT$191.1 billion: 61% of all retail payments by value.<sup class="ref"><a href="#src-22" aria-label="Source 22">22</a></sup></td><td>Montran software, licensed March 2022 after the previous system reached end of life.<sup class="ref"><a href="#src-16" aria-label="Source 16">16</a></sup></td></tr>
+      <tr><td>Electronic cheque clearing</td><td>Clears cheques from images instead of paper.</td><td>Infolink, on the same platform.</td><td>5.6 million cheques worth TT$81.9 billion.<sup class="ref"><a href="#src-22" aria-label="Source 22">22</a></sup></td><td>Live February 2023. Before that, bank staff met daily to exchange paper.<sup class="ref"><a href="#src-16" aria-label="Source 16">16</a></sup></td></tr>
+      <tr><td>LINX</td><td>The national debit-card and cash-machine network.</td><td>Infolink.</td><td>Debit cards: 85.1 million payments worth TT$24.1 billion. 495 cash machines; 30,403 card terminals.<sup class="ref"><a href="#src-22" aria-label="Source 22">22</a></sup></td><td>Chip-and-PIN since 2019; every terminal contactless by December 2025. Switch installed 2006.<sup class="ref"><a href="#src-24" aria-label="Source 24">24</a>,<a href="#src-22" aria-label="Source 22">22</a>,<a href="#src-25" aria-label="Source 25">25</a></sup></td></tr>
+      <tr><td>Government securities settlement</td><td>Holds and settles government bonds and bills.</td><td>The Central Bank.</td><td>Pension plans hold about 40% of their assets in these securities.<sup class="ref"><a href="#src-22" aria-label="Source 22">22</a></sup></td><td>Not published.</td></tr>
+      <tr><td>Stock exchange and depository</td><td>Trades and holds shares and corporate bonds.</td><td>The Trinidad and Tobago Stock Exchange and its depository subsidiary.</td><td>The only exchange and the only private depository.<sup class="ref"><a href="#src-16" aria-label="Source 16">16</a></sup></td><td>Depository software from a UK supplier.<sup class="ref"><a href="#src-26" aria-label="Source 26">26</a></sup></td></tr>
+    </tbody>
+  </table></div>
+
+  <p>Two things sit outside the national systems. Cross-border payments travel over Swift to correspondent banks abroad. And Visa and Mastercard transactions, which made up 35.3 million payments worth TT$16.7 billion, are cleared through the card companies' own networks under private arrangements with each bank.<sup class="ref"><a href="#src-22" aria-label="Source 22">22</a>,<a href="#src-16" aria-label="Source 16">16</a></sup></p>
+
+  <figure class="fig">
+    <h4>Cards are most of the payments; the clearing house is most of the money</h4>
+    <p class="sub">Share of retail payments in 2025 by number and by value. Per cent.</p>
+    <ul class="legend">
+      <li><span class="key sq kn"></span>Share of the number of payments</li>
+      <li><span class="key sq k1"></span>Share of the value</li>
+    </ul>
+    <div class="plot narrow"><svg viewBox="0 0 760 196" role="img" class="chart" aria-label="Share of number against Share of value by payment instrument">
+<text x="158" y="23.0" class="barlab strong" text-anchor="end">Debit cards</text>
+<path d="M170,4.0 h417.4 a3,3 0 0 1 3,3 v7 a3,3 0 0 1 -3,3 h-417.4 z" class="bar" tabindex="0" data-tip="Debit cards: 57.7% of the number of retail payments (85.1 million)"/>
+<text x="598.4" y="15.0" class="barval">57.7%</text>
+<path d="M170,21.0 h53.1 a3,3 0 0 1 3,3 v7 a3,3 0 0 1 -3,3 h-53.1 z" class="bar hl" tabindex="0" data-tip="Debit cards: 7.7% of the value (TT$24.1 billion)"/>
+<text x="234.1" y="32.0" class="barval">7.7%</text>
+<text x="158" y="71.0" class="barlab strong" text-anchor="end">Credit cards</text>
+<path d="M170,52.0 h171.1 a3,3 0 0 1 3,3 v7 a3,3 0 0 1 -3,3 h-171.1 z" class="bar" tabindex="0" data-tip="Credit cards: 23.9% of the number (35.3 million)"/>
+<text x="352.1" y="63.0" class="barval">23.9%</text>
+<path d="M170,69.0 h35.6 a3,3 0 0 1 3,3 v7 a3,3 0 0 1 -3,3 h-35.6 z" class="bar hl" tabindex="0" data-tip="Credit cards: 5.3% of the value (TT$16.7 billion)"/>
+<text x="216.6" y="80.0" class="barval">5.3%</text>
+<text x="158" y="119.0" class="barlab strong" text-anchor="end">Clearing house</text>
+<path d="M170,100.0 h103.4 a3,3 0 0 1 3,3 v7 a3,3 0 0 1 -3,3 h-103.4 z" class="bar" tabindex="0" data-tip="Automated clearing house: 14.6% of the number (21.6 million)"/>
+<text x="284.4" y="111.0" class="barval">14.6%</text>
+<path d="M170,117.0 h440.7 a3,3 0 0 1 3,3 v7 a3,3 0 0 1 -3,3 h-440.7 z" class="bar hl" tabindex="0" data-tip="Automated clearing house: 60.9% of the value (TT$191.1 billion)"/>
+<text x="621.7" y="128.0" class="barval">60.9%</text>
+<text x="158" y="167.0" class="barlab strong" text-anchor="end">Cheques</text>
+<path d="M170,148.0 h24.7 a3,3 0 0 1 3,3 v7 a3,3 0 0 1 -3,3 h-24.7 z" class="bar" tabindex="0" data-tip="Cheques: 3.8% of the number (5.6 million)"/>
+<text x="205.7" y="159.0" class="barval">3.8%</text>
+<path d="M170,165.0 h187.2 a3,3 0 0 1 3,3 v7 a3,3 0 0 1 -3,3 h-187.2 z" class="bar hl" tabindex="0" data-tip="Cheques: 26.1% of the value (TT$81.9 billion)"/>
+<text x="368.2" y="176.0" class="barval">26.1%</text>
+<line x1="170" x2="170" y1="0" y2="182" class="axis"/>
+</svg></div>
+    <figcaption>The clearing house's share of value has risen from 45.9% in 2020 as cheques have declined. Source: Central Bank of Trinidad and Tobago, Financial Stability Report 2025.<sup class="ref"><a href="#src-22" aria-label="Source 22">22</a></sup></figcaption>
+  </figure>
+
+  <h3>What rests on it</h3>
+  <ul>
+    <li><strong>The state's payroll and receipts.</strong> Government salaries are paid through the clearing house. The state collected TT$36.6 billion in tax and spent TT$65.5 billion in fiscal 2025, much of it still by cheque.<sup class="ref"><a href="#src-27" aria-label="Source 27">27</a></sup></li>
+    <li><strong>Pensions and grants.</strong> The National Insurance Board pays benefits to more than 40% of the population. The state company taking over grant payments said in April it was still printing 40,000 cheques.<sup class="ref"><a href="#src-28" aria-label="Source 28">28</a>,<a href="#src-29" aria-label="Source 29">29</a></sup></li>
+    <li><strong>Savings.</strong> Financial-sector assets are TT$378.7 billion, or 217% of GDP. Pension plans hold about TT$59.6 billion.<sup class="ref"><a href="#src-22" aria-label="Source 22">22</a></sup></li>
+    <li><strong>Almost all money.</strong> Notes and coins in active circulation come to about 4% of GDP. The rest exists only as records in these systems.<sup class="ref"><a href="#src-22" aria-label="Source 22">22</a></sup></li>
+  </ul>
+  <p>Two newer pieces are not yet carrying weight. The instant-payment system the government agreed to buy from India's national payments body in September 2024 is not live and has no launch date; the Central Bank's roadmap runs “from 2026 to 2030”.<sup class="ref"><a href="#src-22" aria-label="Source 22">22</a>,<a href="#src-30" aria-label="Source 30">30</a></sup> Electronic wallets handled TT$0.02 billion in 2025.<sup class="ref"><a href="#src-22" aria-label="Source 22">22</a></sup> That matters for Section 7: the systems that will carry the next decade are still on the drawing board.</p>
+</section>
+
+<section id="locks">
+  <p class="eyebrow">02 · The locks</p>
+  <h2>Where cryptography sits in those systems</h2>
+  <p class="lede">Every arrow in that picture is protected by cryptography. It does four jobs: it keeps a message secret while it travels, keeps stored records secret, proves who is at the other end, and proves an instruction was not altered. The last two are what stop one bank's payment order being forged by someone else.</p>
+  <p>There are two families of lock. Symmetric ciphers such as AES use one shared secret key and do the bulk scrambling of data. Public-key cryptography, mainly RSA and elliptic curves, lets two parties who have never met agree a key and lets one party sign something the other can check.<sup class="ref"><a href="#src-31" aria-label="Source 31">31</a></sup> Certificates are signed statements that a given public key belongs to a given bank or website. Hardware security modules are the tamper-resistant boxes where the most sensitive keys are kept.</p>
+  <p>The distinction matters because the two families are not equally at risk. A large quantum computer would break RSA and elliptic curves outright. Against AES it gives only a modest speed-up that longer keys absorb.<sup class="ref"><a href="#src-31" aria-label="Source 31">31</a></sup> So the exposed parts of a payment system are the ones that prove identity and authorise instructions.</p>
+
+  <div class="tablewrap"><table>
+    <thead><tr><th>Link</th><th>What the cryptography does</th><th>Kind of lock</th><th>Who decides when it changes</th><th>Exposure to a break</th></tr></thead>
+    <tbody>
+      <tr><td>Customer to bank, by web or app</td><td>Proves the site is the bank; scrambles the session.</td><td>Certificate and key exchange (RSA or elliptic curve), then AES.</td><td>Browser makers, cloud providers and each bank's web supplier.</td><td><span class="pill part"><i></i>Partly moved</span> Browsers already use the new key exchange where the server supports it.<sup class="ref"><a href="#src-32" aria-label="Source 32">32</a></sup></td></tr>
+      <tr><td>Card at a terminal or cash machine</td><td>Proves the card is genuine; protects the PIN.</td><td>Mostly symmetric (Triple DES or AES), checked by the issuing bank. A public-key check is used for offline approval.<sup class="ref"><a href="#src-33" aria-label="Source 33">33</a></sup></td><td>The card schemes, through their standards body.</td><td><span class="pill good"><i></i>Lower</span> The schemes see no threat before about 2040 and have set no date.<sup class="ref"><a href="#src-34" aria-label="Source 34">34</a></sup></td></tr>
+      <tr><td>Bank to Infolink (clearing house, LINX)</td><td>Proves which bank sent a batch; protects it in transit.</td><td>Not published.</td><td>Infolink and its software suppliers.</td><td><span class="pill flat"><i></i>Unknown</span></td></tr>
+      <tr><td>Bank to Central Bank (safe-tt)</td><td>Signs each settlement instruction.</td><td>Swift-format messages since April 2025.<sup class="ref"><a href="#src-1" aria-label="Source 1">1</a></sup> On the euro area's equivalent these carry RSA signatures made inside security modules.<sup class="ref"><a href="#src-35" aria-label="Source 35">35</a></sup></td><td>Swift and the system's supplier.</td><td><span class="pill late"><i></i>Higher</span> Signatures are the part a break defeats.</td></tr>
+      <tr><td>Cross-border payments</td><td>Signs and encrypts messages to correspondent banks.</td><td>Swift's own certificate system.</td><td>Swift, which aims to move its community by 2030.<sup class="ref"><a href="#src-36" aria-label="Source 36">36</a></sup></td><td><span class="pill part"><i></i>Dated</span></td></tr>
+      <tr><td>Files between the Central Bank, banks and the Treasury</td><td>Protects cheque images and statements in transit.</td><td>A commercial file-transfer platform and a private network.<sup class="ref"><a href="#src-27" aria-label="Source 27">27</a></sup></td><td>The product's supplier and the Central Bank.</td><td><span class="pill flat"><i></i>Unknown</span></td></tr>
+      <tr><td>Digital credentials</td><td>Universities sign qualifications that others can verify.</td><td>Issuer signatures on an open-source platform, live since April 2026.<sup class="ref"><a href="#src-37" aria-label="Source 37">37</a></sup></td><td>The platform's maintainers and the state IT company.</td><td><span class="pill late"><i></i>Higher</span> New, signature-based, and no published key policy.</td></tr>
+      <tr><td>Second step at online-banking login</td><td>A code or approval after the password.</td><td>Often a text message, which is not cryptographic at all.<sup class="ref"><a href="#src-38" aria-label="Source 38">38</a></sup></td><td>Each bank.</td><td><span class="pill late"><i></i>Weak today</span> For reasons unrelated to any breakthrough.</td></tr>
+    </tbody>
+  </table></div>
+
+  <p>Read down the fourth column. In no row is the answer a Trinidad and Tobago institution acting alone. The country rents its locks from Swift, the card schemes, a few payment-software companies and the large technology firms. That is normal for a small economy and is not in itself a weakness. It becomes one when nobody locally knows which locks are in use, and the rules do not ask.</p>
+
+  <h3>The local rules barely mention them</h3>
+  <p>The Central Bank's Cybersecurity Best Practices Guideline of September 2023 is the main rulebook. It requires multi-factor login for customers and “industry best practice end-to-end encryption” for passwords in transit. A word count of the document finds “encrypt” once, “cryptograph” once in a glossary entry, and no mention at all of key management, certificates, public-key infrastructure or quantum computing.<sup class="ref"><a href="#src-13" aria-label="Source 13">13</a></sup> The same search of the Central Bank's 2025 annual report, its latest stability report, the draft payments law's policy paper and the Auditor General's 2025 report returns nothing either.<sup class="ref"><a href="#src-1" aria-label="Source 1">1</a>,<a href="#src-22" aria-label="Source 22">22</a>,<a href="#src-16" aria-label="Source 16">16</a>,<a href="#src-27" aria-label="Source 27">27</a></sup></p>
+  <p>There is one use of the word “quantum” in the public record. In December 2025 the Governor listed “Quantum computing” among the technologies that will improve payments by 2035.<sup class="ref"><a href="#src-30" aria-label="Source 30">30</a></sup> It has been noticed as an opportunity and not as a risk.</p>
+  <p>The legal base is thin as well. The Electronic Transactions Act of 2011, which gives electronic signatures their standing, is only partly in force, as is the Data Protection Act.<sup class="ref"><a href="#src-39" aria-label="Source 39">39</a></sup> This report found no national certificate authority and no government public-key infrastructure.</p>
+
+  <div class="aside">
+    <h4>A certificate has already stopped a Caribbean central bank's payment system</h4>
+    <p>On 14 January 2022 the Eastern Caribbean Central Bank's digital currency, DCash, stopped processing transactions across eight territories. It stayed down for about eight weeks. The bank said there was no attack: the cause was the system's “certificate management processes”, in other words a security certificate that was allowed to expire.<sup class="ref"><a href="#src-40" aria-label="Source 40">40</a>,<a href="#src-41" aria-label="Source 41">41</a></sup> DCash never recovered its users' confidence and was discontinued in February 2026.<sup class="ref"><a href="#src-42" aria-label="Source 42">42</a></sup></p>
+    <p>Nobody broke anything. One date in one file was missed. That is the kind of failure a cryptographic inventory exists to prevent, and Trinidad and Tobago does not require one.</p>
+  </div>
+</section>
+
+<section id="year">
+  <p class="eyebrow">03 · Encryption developments</p>
+  <h2>The year the locks got weaker</h2>
+  <p class="lede">Start with what has not happened. As of 30 November 2026 nobody has publicly broken any lock that a properly configured bank uses today. That covers 2,048-bit RSA, 256-bit elliptic curves, AES, the SHA-2 hash family and the new standards meant to replace them.<sup class="ref"><a href="#src-3" aria-label="Source 3">3</a>,<a href="#src-43" aria-label="Source 43">43</a></sup> What changed in 2026 is the distance to a break, and it shortened from three directions at once.</p>
+
+  <h3>Direction one: the quantum machine needed got much smaller on paper</h3>
+  <p>A large enough quantum computer would break RSA and elliptic-curve cryptography outright. The open question has always been how large. In 2019 the best estimate for breaking a 2,048-bit RSA key was about 20 million physical qubits. In May 2025 a Google researcher cut it to under one million.<sup class="ref"><a href="#src-4" aria-label="Source 4">4</a></sup> In February 2026 an Australian company put it under 100,000.<sup class="ref"><a href="#src-44" aria-label="Source 44">44</a></sup> On 29 October a French company, using a different kind of qubit, published a design needing about 23,000 and just over three days.<sup class="ref"><a href="#src-5" aria-label="Source 5">5</a></sup></p>
+  <p>Elliptic curves, which protect most web sessions and almost every crypto-asset, turned out to be the easier target. On 31 March Google said a 256-bit curve could be broken with fewer than 500,000 qubits “in a few minutes”. It did not publish the method. It briefed the US government first and released a mathematical proof that the method exists without showing it.<sup class="ref"><a href="#src-45" aria-label="Source 45">45</a></sup> The same day a California group claimed a neutral-atom machine could do it in a few days with 26,000 qubits.<sup class="ref"><a href="#src-46" aria-label="Source 46">46</a></sup></p>
+
+  <figure class="fig">
+    <h4>The estimated size of a code-breaking quantum computer fell about 900-fold in seven years</h4>
+    <p class="sub">Published estimates of the physical qubits needed to break each lock, by date of publication. Log scale: each gridline is ten times the one below.</p>
+    <ul class="legend">
+      <li><span class="key k1"></span>2,048-bit RSA</li>
+      <li><span class="key k2"></span>256-bit elliptic curve</li>
+    </ul>
+    <div class="plot"><svg viewBox="0 0 980 380" role="img" class="chart" aria-label="Published estimates of the qubits needed to break RSA-2048 and 256-bit elliptic curves, 2019 to 2026, log scale">
+<line x1="86" x2="830" y1="344.0" y2="344.0" class="grid"/>
+<text x="76" y="348.0" class="tick" text-anchor="end">10,000</text>
+<line x1="86" x2="830" y1="262.5" y2="262.5" class="grid"/>
+<text x="76" y="266.5" class="tick" text-anchor="end">100,000</text>
+<line x1="86" x2="830" y1="181.0" y2="181.0" class="grid"/>
+<text x="76" y="185.0" class="tick" text-anchor="end">1 million</text>
+<line x1="86" x2="830" y1="99.5" y2="99.5" class="grid"/>
+<text x="76" y="103.5" class="tick" text-anchor="end">10 million</text>
+<line x1="86" x2="830" y1="18.0" y2="18.0" class="grid"/>
+<text x="76" y="22.0" class="tick" text-anchor="end">100 million</text>
+<line x1="86.0" x2="86.0" y1="344" y2="349" class="axis"/>
+<text x="86.0" y="364" class="tick" text-anchor="middle">2019</text>
+<line x1="178.9" x2="178.9" y1="344" y2="349" class="axis"/>
+<text x="178.9" y="364" class="tick" text-anchor="middle">2020</text>
+<line x1="272.1" x2="272.1" y1="344" y2="349" class="axis"/>
+<text x="272.1" y="364" class="tick" text-anchor="middle">2021</text>
+<line x1="365.1" x2="365.1" y1="344" y2="349" class="axis"/>
+<text x="365.1" y="364" class="tick" text-anchor="middle">2022</text>
+<line x1="458.0" x2="458.0" y1="344" y2="349" class="axis"/>
+<text x="458.0" y="364" class="tick" text-anchor="middle">2023</text>
+<line x1="550.9" x2="550.9" y1="344" y2="349" class="axis"/>
+<text x="550.9" y="364" class="tick" text-anchor="middle">2024</text>
+<line x1="644.1" x2="644.1" y1="344" y2="349" class="axis"/>
+<text x="644.1" y="364" class="tick" text-anchor="middle">2025</text>
+<line x1="737.1" x2="737.1" y1="344" y2="349" class="axis"/>
+<text x="737.1" y="364" class="tick" text-anchor="middle">2026</text>
+<line x1="830.0" x2="830.0" y1="344" y2="349" class="axis"/>
+<text x="830.0" y="364" class="tick" text-anchor="middle">2027</text>
+<path d="M122.2,75.0 L679.8,75.0 L679.8,181.0 L747.8,181.0 L747.8,262.5 L813.7,262.5 L813.7,315.2 L830.0,315.2" class="stepline sota"/>
+<path d="M500.0,103.2 L759.5,103.2 L759.5,310.2 L830.0,310.2" class="stepline atk"/>
+<circle cx="122.2" cy="75.0" r="6.5" class="pt sota" tabindex="0" data-tip="Gidney and Ekerå (Google), 2019: about 20 million qubits, about 8 hours, for RSA-2048"/>
+<text x="133.2" y="65.0" class="ptlab" text-anchor="start">Google, 2019: 20 million</text>
+<circle cx="679.8" cy="181.0" r="6.5" class="pt sota" tabindex="0" data-tip="Gidney (Google), 21 May 2025: under 1 million qubits, under a week, for RSA-2048"/>
+<text x="668.8" y="185.0" class="ptlab" text-anchor="end">Google: under 1 million</text>
+<circle cx="747.8" cy="262.5" r="6.5" class="pt sota" tabindex="0" data-tip="Iceberg Quantum, 12 February 2026: under 100,000 qubits for RSA-2048"/>
+<text x="736.8" y="266.5" class="ptlab" text-anchor="end">Iceberg: under 100,000</text>
+<circle cx="813.7" cy="315.2" r="6.5" class="pt sota" tabindex="0" data-tip="Alice &amp; Bob, 29 October 2026: about 23,000 cat qubits and 3.14 days for RSA-2048"/>
+<text x="824.7" y="332.2" class="ptlab" text-anchor="start">Alice &amp; Bob: 23,000</text>
+<circle cx="500.0" cy="103.2" r="6.5" class="pt atk" tabindex="0" data-tip="Litinski, 2023: about 9 million qubits for a 256-bit elliptic curve"/>
+<text x="511.0" y="93.2" class="ptlab" text-anchor="start">Litinski, 2023: 9 million</text>
+<circle cx="759.7" cy="205.5" r="6.5" class="pt atk" tabindex="0" data-tip="Google, 31 March 2026: under 500,000 qubits, a few minutes, for a 256-bit elliptic curve"/>
+<text x="770.7" y="209.5" class="ptlab" text-anchor="start">Google: under 500,000</text>
+<circle cx="759.5" cy="310.2" r="6.5" class="pt atk" tabindex="0" data-tip="Caltech and Oratomic, 30 March 2026: 26,000 neutral-atom qubits, a few days, for a 256-bit elliptic curve"/>
+<text x="748.5" y="325.2" class="ptlab" text-anchor="end">Oratomic: 26,000</text>
+<circle cx="813.7" cy="305.6" r="6.5" class="pt atk" tabindex="0" data-tip="Alice &amp; Bob, 29 October 2026: about 30,000 cat qubits and about one hour for a 256-bit elliptic curve"/>
+<text x="824.7" y="296.6" class="ptlab" text-anchor="start">Alice &amp; Bob: 30,000</text>
+<line x1="86" x2="830" y1="344" y2="344" class="axis"/>
+</svg></div>
+    <figcaption>Every point is a calculation, not a machine. The estimates assume different hardware (superconducting, neutral-atom and “cat” qubits) and are not strictly comparable; the three lowest come from companies that sell or are raising money for that hardware. Hover or tap for each source. Sources:<sup class="ref"><a href="#src-4" aria-label="Source 4">4</a>,<a href="#src-44" aria-label="Source 44">44</a>,<a href="#src-47" aria-label="Source 47">47</a>,<a href="#src-5" aria-label="Source 5">5</a>,<a href="#src-45" aria-label="Source 45">45</a>,<a href="#src-46" aria-label="Source 46">46</a>,<a href="#src-48" aria-label="Source 48">48</a></sup></figcaption>
+  </figure>
+
+  <p>The machines themselves are nowhere near. Google's method needs about 1,200 error-corrected “logical” qubits running tens of millions of operations. The best machines this year have shown 48 and 70, at far shallower depth.<sup class="ref"><a href="#src-45" aria-label="Source 45">45</a>,<a href="#src-48" aria-label="Source 48">48</a>,<a href="#src-49" aria-label="Source 49">49</a></sup> IBM and Quantinuum both say they will have a fault-tolerant machine in 2029, and IBM's is planned at about 200 logical qubits.<sup class="ref"><a href="#src-49" aria-label="Source 49">49</a>,<a href="#src-50" aria-label="Source 50">50</a></sup> Nobody has factored a number of any cryptographic size on a quantum computer.</p>
+
+  <figure class="fig">
+    <h4>Hardware is still well short of what the smallest attack needs</h4>
+    <p class="sub">Error-corrected (logical) qubits: demonstrated in 2026, planned for 2029, and required by Google's elliptic-curve estimate.</p>
+    <ul class="legend">
+      <li><span class="key sq kn"></span>Demonstrated or planned</li>
+      <li><span class="key sq k2"></span>Required</li>
+    </ul>
+    <div class="plot narrow"><svg viewBox="0 0 760 134" role="img" class="chart hbars">
+<text x="290" y="16.0" class="barlab" text-anchor="end">Quantinuum Helios, shown 2026</text>
+<path d="M300,3 h10.4 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-10.4 z" class="bar" tabindex="0" data-tip="Quantinuum Helios: 48 logical qubits from 98 physical qubits"/>
+<text x="322.4" y="16.0" class="barval">48</text>
+<text x="290" y="48.0" class="barlab" text-anchor="end">IBM, shown July 2026</text>
+<path d="M300,35 h17.0 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-17.0 z" class="bar" tabindex="0" data-tip="IBM with the University of Chicago, July 2026: 70 logical qubits encoded"/>
+<text x="329.0" y="48.0" class="barval">70</text>
+<text x="290" y="80.0" class="barlab" text-anchor="end">IBM Starling, planned for 2029</text>
+<path d="M300,67 h56.0 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-56.0 z" class="bar" tabindex="0" data-tip="IBM Starling roadmap: about 200 logical qubits and 100 million operations by 2029"/>
+<text x="368.0" y="80.0" class="barval">200</text>
+<text x="290" y="112.0" class="barlab" text-anchor="end">Needed for Google&#x27;s elliptic-curve method</text>
+<path d="M300,99 h356.0 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-356.0 z" class="bar b2" tabindex="0" data-tip="Google, March 2026: under 1,200 logical qubits and 90 million operations, or under 1,450 and 70 million"/>
+<text x="668.0" y="112.0" class="barval">1,200</text>
+<line x1="300" x2="300" y1="0" y2="134" class="axis"/>
+</svg></div>
+    <figcaption>Counting qubits flatters the machines: the attack also needs about 70 to 90 million sequential operations with almost no errors, far beyond anything demonstrated. Sources:<sup class="ref"><a href="#src-48" aria-label="Source 48">48</a>,<a href="#src-49" aria-label="Source 49">49</a>,<a href="#src-45" aria-label="Source 45">45</a></sup></figcaption>
+  </figure>
+
+  <p>The people closest to the work have still changed their plans. Google, Cloudflare and Microsoft each moved the deadline for their own systems to 2029 this year.<sup class="ref"><a href="#src-51" aria-label="Source 51">51</a>,<a href="#src-52" aria-label="Source 52">52</a>,<a href="#src-53" aria-label="Source 53">53</a></sup> Microsoft said code-breaking machines “could arrive sooner than previously expected”.<sup class="ref"><a href="#src-53" aria-label="Source 53">53</a></sup> The standing survey of specialists, taken before the March and October papers, gives a 28% to 49% chance of a machine that breaks RSA-2048 within ten years, the highest in its seven editions.<sup class="ref"><a href="#src-54" aria-label="Source 54">54</a></sup> One analyst house puts the elliptic-curve break “most likely 2032”, with 2029 as a reasonable worst case.<sup class="ref"><a href="#src-55" aria-label="Source 55">55</a></sup></p>
+  <p>Not everyone agrees. The body that sets chip-card standards for Visa, Mastercard and the other schemes said in August that a code-breaking machine “may not be built for decades, if ever”, and that it sees no threat to cards before about 2040.<sup class="ref"><a href="#src-33" aria-label="Source 33">33</a>,<a href="#src-34" aria-label="Source 34">34</a></sup> An academic model published in June gives about a one-in-six chance by 2035.<sup class="ref"><a href="#src-56" aria-label="Source 56">56</a></sup> HSBC's reading is the careful one: the 2029 dates “are vendor timelines, not Q-Day forecasts”.<sup class="ref"><a href="#src-57" aria-label="Source 57">57</a></sup></p>
+
+  <h3>Direction two: ordinary computers broke three records in ten weeks</h3>
+  <p>The second change needs no quantum computer. The public record for factoring an RSA number stood at 829 bits from February 2020. Nothing moved for six and a half years. Then on 3 September 2026 an engineer at the AI company Cognition factored an 862-bit number, with AI agents writing the code and graphics chips doing the work, for about US$400,000. Sixteen days later an Anthropic researcher working with Claude factored an 896-bit one. A third fell on 12 November.<sup class="ref"><a href="#src-6" aria-label="Source 6">6</a>,<a href="#src-7" aria-label="Source 7">7</a>,<a href="#src-8" aria-label="Source 8">8</a></sup></p>
+
+  <figure class="fig">
+    <h4>No factoring record for six years, then three in ten weeks</h4>
+    <p class="sub">Largest RSA challenge numbers factored in public, by size in bits, with the two key sizes that matter for comparison.</p>
+    <ul class="legend">
+      <li><span class="key sq kn"></span>Earlier records</li>
+      <li><span class="key sq k1"></span>Factored in autumn 2026</li>
+      <li><span class="key sq k2"></span>Key sizes, for comparison (not factored)</li>
+    </ul>
+    <div class="plot narrow"><svg viewBox="0 0 760 230" role="img" class="chart hbars">
+<text x="240" y="16.0" class="barlab" text-anchor="end">RSA-768 · December 2009</text>
+<path d="M250,3 h156.9 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-156.9 z" class="bar" tabindex="0" data-tip="RSA-768: 768 bits, factored 12 December 2009"/>
+<text x="418.9" y="16.0" class="barval">768 bits</text>
+<text x="240" y="48.0" class="barlab" text-anchor="end">RSA-240 · December 2019</text>
+<path d="M250,35 h162.6 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-162.6 z" class="bar" tabindex="0" data-tip="RSA-240: 795 bits, factored 2 December 2019"/>
+<text x="424.6" y="48.0" class="barval">795 bits</text>
+<text x="240" y="80.0" class="barlab" text-anchor="end">RSA-250 · February 2020</text>
+<path d="M250,67 h169.7 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-169.7 z" class="bar" tabindex="0" data-tip="RSA-250: 829 bits, factored 28 February 2020"/>
+<text x="431.7" y="80.0" class="barval">829 bits</text>
+<text x="240" y="112.0" class="barlab" text-anchor="end">RSA-260 · 3 September 2026</text>
+<path d="M250,99 h176.6 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-176.6 z" class="bar hl" tabindex="0" data-tip="RSA-260: 862 bits, factored 3 September 2026 by Cognition with AI agents on graphics chips, about US$400,000"/>
+<text x="438.6" y="112.0" class="barval">862 bits</text>
+<text x="240" y="144.0" class="barlab" text-anchor="end">RSA-896 · 19 September 2026</text>
+<path d="M250,131 h183.7 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-183.7 z" class="bar hl" tabindex="0" data-tip="RSA-896: 896 bits, factored 19 September 2026 by an Anthropic researcher with Claude on up to 2,048 graphics chips"/>
+<text x="445.7" y="144.0" class="barval">896 bits</text>
+<text x="240" y="176.0" class="barlab" text-anchor="end">Legacy key size · 1,024 bits</text>
+<path d="M250,163 h210.6 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-210.6 z" class="bar b2" tabindex="0" data-tip="1,024-bit RSA: not publicly factored. Estimated at about US$30 million for a large technology firm"/>
+<text x="472.6" y="176.0" class="barval">1,024 bits</text>
+<text x="240" y="208.0" class="barlab" text-anchor="end">Standard key size · 2,048 bits</text>
+<path d="M250,195 h425.1 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-425.1 z" class="bar b2" tabindex="0" data-tip="2,048-bit RSA: not factored; “roughly a billion times harder than RSA-1024”"/>
+<text x="687.1" y="208.0" class="barval">2,048 bits</text>
+<line x1="250" x2="250" y1="0" y2="230" class="axis"/>
+</svg></div>
+    <figcaption>Each extra bit makes the job harder, and the scale is steeply non-linear: Cognition's author estimates a 1,024-bit key at about US$30 million for a large technology firm and says 2,048 bits “remains roughly a billion times harder than RSA-1024”. Sources:<sup class="ref"><a href="#src-8" aria-label="Source 8">8</a>,<a href="#src-6" aria-label="Source 6">6</a>,<a href="#src-7" aria-label="Source 7">7</a></sup></figcaption>
+  </figure>
+
+  <p>Both teams said the same two things. Keys of 2,048 bits are not affected. Keys of 1,024 bits are now within reach of anyone with a large fleet of graphics chips, which today means governments, the big cloud firms and the AI laboratories.<sup class="ref"><a href="#src-6" aria-label="Source 6">6</a>,<a href="#src-7" aria-label="Source 7">7</a></sup> Two further results sharpened the point. A university team forged signatures for a 1,024-bit key held inside a hardware security module, the tamper-proof box banks use to guard keys, without ever extracting the key.<sup class="ref"><a href="#src-10" aria-label="Source 10">10</a></sup> And Google DeepMind's agents found attacks on 1,024-bit RSA signatures up to 1,600 times faster than the previous best.<sup class="ref"><a href="#src-43" aria-label="Source 43">43</a></sup></p>
+  <p>Banks were told to retire 1,024-bit keys more than a decade ago. The practical question for any institution is whether some are still in service in old equipment: older virtual private networks, legacy certificates, payment terminals, email signing keys. This report has no evidence either way for Trinidad and Tobago. It is the one risk in this section that is live today.</p>
+
+  <h3>Direction three: AI started doing original code-breaking</h3>
+  <p>On 28 July Anthropic reported that its Mythos Preview model had found two new attacks largely on its own. One halved the effective key strength of HAWK, a signature scheme that was a candidate for the next round of post-quantum standards; its designers withdrew it the next day. The other sped up the best attack on a weakened version of AES by 200 to 800 times. Each cost about US$100,000 in computing. Neither affects anything in use, and Anthropic said so.<sup class="ref"><a href="#src-9" aria-label="Source 9">9</a>,<a href="#src-7" aria-label="Source 7">7</a></sup></p>
+  <p>The larger effect so far is on software, not mathematics. OpenSSL is the code library that runs encryption on a large share of the internet's servers. In June it fixed a high-severity flaw found by a researcher working with Claude, and an Anthropic employee was credited with half a dozen more in the same batch. Some of those could expose private keys or let an attacker replace trusted root certificates. It was the library's second high-severity flaw of 2026, against one in all of 2025.<sup class="ref"><a href="#src-58" aria-label="Source 58">58</a></sup> Spain's central bank drew the link to finance in its spring stability report: flaws of this kind “could potentially be exploited to forge certificates or decrypt private communications”. It also cautioned that the AI companies' claims had not been independently validated and may be partly “commercial positioning”.<sup class="ref"><a href="#src-59" aria-label="Source 59">59</a></sup></p>
+
+  <div class="aside">
+    <h4>The rumour, and how much weight to give it</h4>
+    <p>Since October the AI laboratories have published a run of machine-checked proofs of famous open problems in mathematics. None is a code-break. But cryptography was absent from them, and Scott Aaronson, a leading computer scientist at the University of Texas, wrote on 25 November that he is “virtually certain, from multiple reliable sources, that the AI labs are now sitting on one or more bombshells in that area”. Two days later he narrowed it: the result he has specific knowledge of “will not lead to imminent danger for any currently deployed cryptosystems”. About anything worse, he has only “rumors and speculations”.<sup class="ref"><a href="#src-60" aria-label="Source 60">60</a></sup></p>
+    <p>Bruce Schneier, a veteran cryptographer, is sceptical: “Finding vulnerabilities in code, hacking into systems. Those are the worries, not the math.”<sup class="ref"><a href="#src-61" aria-label="Source 61">61</a></sup> No laboratory, standards body or central bank has said anything.</p>
+    <p>This report treats it as a risk signal and nothing more. The reason it matters is that a year ago no serious person discussed a purely mathematical break of RSA as a near-term possibility. Now several do, and the Ethereum Foundation cited “AI-driven advances in breaking cryptography” when it announced on 23 November that it will replace its elliptic-curve signatures.<sup class="ref"><a href="#src-62" aria-label="Source 62">62</a></sup></p>
+  </div>
+
+  <div class="tablewrap"><table>
+    <thead><tr><th>Lock</th><th>Where a bank uses it</th><th>Position on 30 November 2026</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td>RSA, 1,024-bit</td><td>Should be nowhere. Survives in old devices and certificates.</td><td>Factoring cost put at about US$30 million; signatures forged through a security module.<sup class="ref"><a href="#src-6" aria-label="Source 6">6</a>,<a href="#src-10" aria-label="Source 10">10</a></sup></td><td><span class="pill miss"><i></i>Treat as broken</span></td></tr>
+      <tr><td>RSA, 2,048-bit and above</td><td>Certificates, payment-message signatures, software updates.</td><td>Not broken. Falls to a large quantum computer. To be retired after 2030 under US standards.<sup class="ref"><a href="#src-11" aria-label="Source 11">11</a></sup></td><td><span class="pill part"><i></i>Holding, dated</span></td></tr>
+      <tr><td>Elliptic curve, 256-bit</td><td>Most web and app sessions, newer cards, crypto-assets.</td><td>Not broken. Now judged the first to fall to a quantum computer.<sup class="ref"><a href="#src-45" aria-label="Source 45">45</a>,<a href="#src-55" aria-label="Source 55">55</a></sup></td><td><span class="pill part"><i></i>Holding, dated</span></td></tr>
+      <tr><td>AES-256, SHA-2</td><td>The bulk encryption of data, PINs, card cryptograms.</td><td>Not threatened in any practical way, by quantum or by this year's results.<sup class="ref"><a href="#src-31" aria-label="Source 31">31</a>,<a href="#src-9" aria-label="Source 9">9</a></sup></td><td><span class="pill good"><i></i>Sound</span></td></tr>
+      <tr><td>New standards (ML-KEM, ML-DSA)</td><td>Already in browsers and cloud services; barely in banking.</td><td>No accepted attack on the mathematics. Younger and less tested than RSA.<sup class="ref"><a href="#src-63" aria-label="Source 63">63</a>,<a href="#src-3" aria-label="Source 3">3</a></sup></td><td><span class="pill good"><i></i>Sound so far</span></td></tr>
+      <tr><td>The software around all of them</td><td>Everywhere.</td><td>AI is finding flaws faster than at any time before.<sup class="ref"><a href="#src-58" aria-label="Source 58">58</a></sup></td><td><span class="pill late"><i></i>Weakest point</span></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="next">
+  <p class="eyebrow">04 · If it continues</p>
+  <h2>What happens if these developments carry on, as they probably will</h2>
+  <p class="lede">The trends in Section 3 are more likely to continue than to stop. The estimates have fallen every year since 2019, the laboratories have more computing power each quarter, and the models doing the mathematics are improving. The useful questions are what fails first, when, and what it would mean for a country that buys all its locks.</p>
+
+  <h3>What fails first is trust, not secrecy</h3>
+  <p>Most discussion of a break is about secrets being read. For a financial system the worse failure is forgery. A broken signature scheme lets an attacker pose as a bank, sign a payment instruction, or issue a software update that every machine accepts as genuine. The world's securities regulators put it this way on 19 November: “A compromised signature could allow someone to impersonate a financial institution or forge a payment or settlement instruction.”<sup class="ref"><a href="#src-64" aria-label="Source 64">64</a></sup> Google reordered its own programme this year to protect authentication first.<sup class="ref"><a href="#src-51" aria-label="Source 51">51</a></sup></p>
+  <p>A consultancy's description of the end state is blunt: institutions “may no longer be able to determine whether a payment instruction is genuine, whether software can be trusted, whether a counterparty is who it claims to be”.<sup class="ref"><a href="#src-65" aria-label="Source 65">65</a></sup> There is also no reason to expect a warning. The Bank for International Settlements notes it is “questionable” whether whoever first builds such a machine would announce it.<sup class="ref"><a href="#src-31" aria-label="Source 31">31</a></sup></p>
+
+  <h3>Secrets recorded today can be opened later</h3>
+  <p>The second problem is already running. Anyone who can copy encrypted traffic today can store it and decrypt it when the means exist. The US President's order of 22 June names the risk of adversaries “collecting United States information now, and decrypting it later”.<sup class="ref"><a href="#src-66" aria-label="Source 66">66</a></sup> The European Commission says such attacks “are already likely occurring”.<sup class="ref"><a href="#src-67" aria-label="Source 67">67</a></sup> Europol, looking for proof in October, found “no clear evidence” of it at scale, and rated the risk high for governments and medium to high for companies.<sup class="ref"><a href="#src-68" aria-label="Source 68">68</a></sup></p>
+  <p>What decides exposure is how long a record must stay private. A card number is replaced in a few years. A mortgage file, a pension record or a biometric identity record must stay private for decades. Web traffic is partly protected already, because browsers switched to the new key exchange by default and over two-thirds of traffic through one large network now uses it.<sup class="ref"><a href="#src-32" aria-label="Source 32">32</a></sup> That progress is mostly borrowed. A September scan found 54% of the top million websites support the new key exchange, but only 22% once sites served through one network, Cloudflare, are removed.<sup class="ref"><a href="#src-69" aria-label="Source 69">69</a></sup> Bank-to-bank links, private networks and stored archives are not covered by a browser default at all. In a mid-2025 scan, four of 145 banks' own websites supported it.<sup class="ref"><a href="#src-70" aria-label="Source 70">70</a></sup></p>
+
+  <figure class="fig">
+    <h4>Records with long lives are exposed to a break that comes any time in the next generation</h4>
+    <p class="sub">How long typical financial records must stay confidential if created today, against the range of published estimates for a code-breaking machine. Illustrative lifetimes chosen by the author.</p>
+    <ul class="legend">
+      <li><span class="key sq k1"></span>Period the record must stay private</li>
+      <li><span class="key sq kfan"></span>Range of published estimates for a break, 2029 to 2040</li>
+    </ul>
+    <div class="plot"><svg viewBox="0 0 980 286" role="img" class="chart" aria-label="How long records created today must stay confidential, against the estimated window for a break">
+<rect x="366.8" y="24" width="135.0" height="230" class="fan"/>
+<text x="434.3" y="18" class="vlab" text-anchor="middle">Estimated window for a break</text>
+<line x1="330.0" x2="330.0" y1="24" y2="254" class="grid"/>
+<text x="330.0" y="272" class="tick" text-anchor="middle">2026</text>
+<line x1="379.1" x2="379.1" y1="24" y2="254" class="grid"/>
+<text x="379.1" y="272" class="tick" text-anchor="middle">2030</text>
+<line x1="440.5" x2="440.5" y1="24" y2="254" class="grid"/>
+<text x="440.5" y="272" class="tick" text-anchor="middle">2035</text>
+<line x1="501.8" x2="501.8" y1="24" y2="254" class="grid"/>
+<text x="501.8" y="272" class="tick" text-anchor="middle">2040</text>
+<line x1="563.2" x2="563.2" y1="24" y2="254" class="grid"/>
+<text x="563.2" y="272" class="tick" text-anchor="middle">2045</text>
+<line x1="624.5" x2="624.5" y1="24" y2="254" class="grid"/>
+<text x="624.5" y="272" class="tick" text-anchor="middle">2050</text>
+<line x1="685.9" x2="685.9" y1="24" y2="254" class="grid"/>
+<text x="685.9" y="272" class="tick" text-anchor="middle">2055</text>
+<line x1="747.3" x2="747.3" y1="24" y2="254" class="grid"/>
+<text x="747.3" y="272" class="tick" text-anchor="middle">2060</text>
+<line x1="808.6" x2="808.6" y1="24" y2="254" class="grid"/>
+<text x="808.6" y="272" class="tick" text-anchor="middle">2065</text>
+<line x1="870.0" x2="870.0" y1="24" y2="254" class="grid"/>
+<text x="870.0" y="272" class="tick" text-anchor="middle">2070</text>
+<text x="316" y="50.5" class="barlab" text-anchor="end">Online-banking session</text>
+<path d="M330,38.0 h2.0 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-2.0 z" class="bar hl" tabindex="0" data-tip="Online-banking session: A login session matters for minutes; what it reveals (balances, payees) matters for longer"/>
+<text x="344.0" y="50.5" class="barval">minutes</text>
+<text x="316" y="82.5" class="barlab" text-anchor="end">Card number</text>
+<path d="M330,70.0 h45.1 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-45.1 z" class="bar hl" tabindex="0" data-tip="Card number: A card is typically reissued every three to five years"/>
+<text x="387.1" y="82.5" class="barval">4 years</text>
+<text x="316" y="114.5" class="barlab" text-anchor="end">Tax and audit records</text>
+<path d="M330,102.0 h81.9 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-81.9 z" class="bar hl" tabindex="0" data-tip="Tax and audit records: Records commonly kept for about seven years"/>
+<text x="423.9" y="114.5" class="barval">7 years</text>
+<text x="316" y="146.5" class="barlab" text-anchor="end">Commercial loan or trade contract</text>
+<path d="M330,134.0 h118.7 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-118.7 z" class="bar hl" tabindex="0" data-tip="Commercial loan or trade contract: Terms and counterparties stay sensitive for the life of the contract"/>
+<text x="460.7" y="146.5" class="barval">10 years</text>
+<text x="316" y="178.5" class="barlab" text-anchor="end">30-year mortgage file</text>
+<path d="M330,166.0 h364.2 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-364.2 z" class="bar hl" tabindex="0" data-tip="30-year mortgage file: Income, property and identity documents for the life of the loan"/>
+<text x="706.2" y="178.5" class="barval">30 years</text>
+<text x="316" y="210.5" class="barlab" text-anchor="end">Pension record of a 30-year-old</text>
+<path d="M330,198.0 h536.0 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-536.0 z" class="bar hl" tabindex="0" data-tip="Pension record of a 30-year-old: Contributions and identity details until and through retirement"/>
+<text x="878.0" y="210.5" class="barval">50 years →</text>
+<text x="316" y="242.5" class="barlab" text-anchor="end">Biometric identity record</text>
+<path d="M330,230.0 h536.0 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-536.0 z" class="bar hl" tabindex="0" data-tip="Biometric identity record: A face or fingerprint cannot be reissued"/>
+<text x="878.0" y="242.5" class="barval">60 years →</text>
+<line x1="330" x2="330" y1="24" y2="254" class="axis"/>
+</svg></div>
+    <figcaption>The shaded band runs from the earliest serious estimate (2029, one analyst's worst case for elliptic curves) to the card industry's “not before about 2040”. Lifetimes are typical figures, not Trinidad and Tobago data. Sources for the band:<sup class="ref"><a href="#src-55" aria-label="Source 55">55</a>,<a href="#src-54" aria-label="Source 54">54</a>,<a href="#src-34" aria-label="Source 34">34</a></sup></figcaption>
+  </figure>
+
+  <h3>Four ways it can go</h3>
+  <p>The odds below are the author's judgment, informed by the surveys and estimates above. They are not a forecast by any of those sources.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Path</th><th>What it looks like</th><th>Author's odds by end-2032</th><th>What it means for Trinidad and Tobago</th></tr></thead>
+    <tbody>
+      <tr><td>Orderly</td><td>No public break. Vendors, card schemes and Swift move to the new standards on their own schedules through the early 2030s.</td><td class="num">About 55%</td><td>The country is carried along by its suppliers, late and at a cost it does not control. Anything built locally is left behind unless someone inventories it.</td></tr>
+      <tr><td>Early quantum break</td><td>A machine breaks 256-bit elliptic curves around 2029 to 2032, probably unannounced at first, then RSA.</td><td class="num">About 25%</td><td>Crypto-assets and anything still on old signatures are exposed first. Institutions that have not migrated lose the ability to prove who they are dealing with.</td></tr>
+      <tr><td>A mathematical surprise</td><td>AI-assisted research finds a faster attack on RSA, elliptic curves or one of the new schemes, with little notice.</td><td class="num">About 10%</td><td>The worst case for a country with no inventory, because the fix is an emergency change of algorithm everywhere at once.</td></tr>
+      <tr><td>Slow erosion (certain, and already here)</td><td>Old key sizes, old protocol versions and flaws in encryption software are picked off one at a time, increasingly by AI.</td><td class="num">Happening now</td><td>This is the path that hurts first. It needs no breakthrough, only equipment nobody has checked.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">The first three paths sum to 90%; the remainder covers outcomes the author has not thought of. The fourth runs alongside all of them.</p>
+
+  <h3>The rest of the world has set dates</h3>
+  <p>Deadlines hardened this year. The US order requires the most important federal systems to use the new key exchange by the end of 2030 and the new signatures by the end of 2031, with the same 2030 date for federal contractors.<sup class="ref"><a href="#src-66" aria-label="Source 66">66</a></sup> The US standards body's final guidance, published on 27 October, marks every strength of RSA and elliptic-curve cryptography as deprecated after 2030 and disallowed after 2035.<sup class="ref"><a href="#src-11" aria-label="Source 11">11</a></sup> Britain's cyber agency wants a full inventory and plan by 2028, the priority systems moved by 2031 and everything by 2035.<sup class="ref"><a href="#src-71" aria-label="Source 71">71</a></sup> The European Union asks member states to start by the end of 2026 and to protect high-risk uses by the end of 2030.<sup class="ref"><a href="#src-67" aria-label="Source 67">67</a></sup> Australia's date for stopping the old algorithms is the end of 2030.<sup class="ref"><a href="#src-72" aria-label="Source 72">72</a></sup></p>
+  <p>Finance has softer dates. The G7's finance-sector experts suggest moving the most critical systems in 2030 to 2032.<sup class="ref"><a href="#src-73" aria-label="Source 73">73</a></sup> Swift aims to have its community on the new standards by 2030.<sup class="ref"><a href="#src-36" aria-label="Source 36">36</a></sup> Switzerland's supervisor wants every institution to have a roadmap by mid-2027. Singapore's proposed this month that institutions have a plan by the end of 2027, critical systems moved by the end of 2030 and everything by the end of 2034.<sup class="ref"><a href="#src-74" aria-label="Source 74">74</a>,<a href="#src-12" aria-label="Source 12">12</a></sup> US bank regulators have set no requirement; the Treasury opened a task force in August.<sup class="ref"><a href="#src-75" aria-label="Source 75">75</a></sup></p>
+
+  <figure class="fig">
+    <h4>The binding dates cluster around 2030, not 2035</h4>
+    <p class="sub">Published deadlines and targets for replacing RSA and elliptic-curve cryptography, by who set them. Filled dots are requirements or formal guidance; open dots are stated aims.</p>
+    <ul class="legend">
+      <li><span class="key k1"></span>Requirement or formal guidance</li>
+      <li><span class="key khollow"></span>Stated aim or the organisation's own target</li>
+    </ul>
+    <div class="plot"><svg viewBox="0 0 980 422" role="img" class="chart" aria-label="Deadlines and targets for replacing RSA and elliptic-curve cryptography, by organisation, 2026 to 2036">
+<line x1="330.0" x2="330.0" y1="24" y2="390" class="grid"/>
+<text x="358.2" y="408" class="tick" text-anchor="middle">2026</text>
+<line x1="386.4" x2="386.4" y1="24" y2="390" class="grid"/>
+<text x="414.5" y="408" class="tick" text-anchor="middle">2027</text>
+<line x1="442.7" x2="442.7" y1="24" y2="390" class="grid"/>
+<text x="470.9" y="408" class="tick" text-anchor="middle">2028</text>
+<line x1="499.1" x2="499.1" y1="24" y2="390" class="grid"/>
+<text x="527.3" y="408" class="tick" text-anchor="middle">2029</text>
+<line x1="555.5" x2="555.5" y1="24" y2="390" class="grid"/>
+<text x="583.6" y="408" class="tick" text-anchor="middle">2030</text>
+<line x1="611.8" x2="611.8" y1="24" y2="390" class="grid"/>
+<text x="640.0" y="408" class="tick" text-anchor="middle">2031</text>
+<line x1="668.2" x2="668.2" y1="24" y2="390" class="grid"/>
+<text x="696.4" y="408" class="tick" text-anchor="middle">2032</text>
+<line x1="724.5" x2="724.5" y1="24" y2="390" class="grid"/>
+<text x="752.7" y="408" class="tick" text-anchor="middle">2033</text>
+<line x1="780.9" x2="780.9" y1="24" y2="390" class="grid"/>
+<text x="809.1" y="408" class="tick" text-anchor="middle">2034</text>
+<line x1="837.3" x2="837.3" y1="24" y2="390" class="grid"/>
+<text x="865.5" y="408" class="tick" text-anchor="middle">2035</text>
+<line x1="893.6" x2="893.6" y1="24" y2="390" class="grid"/>
+<text x="921.8" y="408" class="tick" text-anchor="middle">2036</text>
+<line x1="950.0" x2="950.0" y1="24" y2="390" class="grid"/>
+
+<text x="316" y="49.5" class="barlab" text-anchor="end">United States: federal systems</text>
+<line x1="609.0" x2="665.4" y1="45.0" y2="45.0" class="rng thin"/>
+<circle cx="609.0" cy="45.0" r="6.5" class="pt sota" tabindex="0" data-tip="Executive Order 14412: key exchange on high-value federal systems by 31 December 2030"/>
+<circle cx="665.4" cy="45.0" r="6.5" class="pt sota" tabindex="0" data-tip="Executive Order 14412: digital signatures by 31 December 2031"/>
+<text x="316" y="79.5" class="barlab" text-anchor="end">United States: standards body</text>
+<line x1="609.0" x2="890.8" y1="75.0" y2="75.0" class="rng thin"/>
+<circle cx="609.0" cy="75.0" r="6.5" class="pt sota" tabindex="0" data-tip="NIST IR 8547: RSA and elliptic-curve cryptography deprecated after 2030"/>
+<circle cx="890.8" cy="75.0" r="6.5" class="pt sota" tabindex="0" data-tip="NIST IR 8547: disallowed after 2035"/>
+<text x="316" y="109.5" class="barlab" text-anchor="end">United Kingdom: cyber agency</text>
+<line x1="470.9" x2="865.5" y1="105.0" y2="105.0" class="rng thin"/>
+<circle cx="470.9" cy="105.0" r="6.5" class="pt sota" tabindex="0" data-tip="NCSC: discovery and migration plan by 2028"/>
+<circle cx="640.0" cy="105.0" r="6.5" class="pt sota" tabindex="0" data-tip="NCSC: highest-priority systems migrated by 2031"/>
+<circle cx="865.5" cy="105.0" r="6.5" class="pt sota" tabindex="0" data-tip="NCSC: all systems migrated by 2035"/>
+<text x="316" y="139.5" class="barlab" text-anchor="end">European Union</text>
+<line x1="383.5" x2="609.0" y1="135.0" y2="135.0" class="rng thin"/>
+<circle cx="383.5" cy="135.0" r="6.5" class="pt sota" tabindex="0" data-tip="EU roadmap: member states to start by the end of 2026"/>
+<circle cx="609.0" cy="135.0" r="6.5" class="pt sota" tabindex="0" data-tip="EU roadmap: high-risk uses protected by the end of 2030"/>
+<text x="316" y="169.5" class="barlab" text-anchor="end">Australia</text>
+<circle cx="609.0" cy="165.0" r="6.5" class="pt sota" tabindex="0" data-tip="Australian Signals Directorate: stop using RSA, Diffie-Hellman and elliptic-curve algorithms by the end of 2030"/>
+<text x="316" y="199.5" class="barlab" text-anchor="end">Switzerland: financial supervisor</text>
+<circle cx="414.5" cy="195.0" r="6.5" class="pt sota" tabindex="0" data-tip="FINMA: every institution to have a roadmap by mid-2027"/>
+<text x="316" y="229.5" class="barlab" text-anchor="end">Singapore: financial regulator (proposed)</text>
+<line x1="439.9" x2="834.5" y1="225.0" y2="225.0" class="rng thin"/>
+<circle cx="439.9" cy="225.0" r="6.5" class="pt proj" tabindex="0" data-tip="MAS consultation: migration plan by 31 December 2027"/>
+<circle cx="609.0" cy="225.0" r="6.5" class="pt proj" tabindex="0" data-tip="MAS consultation: critical systems by 31 December 2030"/>
+<circle cx="834.5" cy="225.0" r="6.5" class="pt proj" tabindex="0" data-tip="MAS consultation: all systems by 31 December 2034"/>
+<text x="316" y="259.5" class="barlab" text-anchor="end">G7 finance-sector experts</text>
+<line x1="583.6" x2="865.5" y1="255.0" y2="255.0" class="rng thin"/>
+<circle cx="583.6" cy="255.0" r="6.5" class="pt proj" tabindex="0" data-tip="G7 Cyber Expert Group: most critical systems in 2030 to 2032"/>
+<circle cx="696.4" cy="255.0" r="6.5" class="pt proj" tabindex="0" data-tip="G7 Cyber Expert Group: most critical systems in 2030 to 2032"/>
+<circle cx="865.5" cy="255.0" r="6.5" class="pt proj" tabindex="0" data-tip="G7 Cyber Expert Group: 2035 as the overall target"/>
+<text x="316" y="289.5" class="barlab" text-anchor="end">Swift</text>
+<circle cx="583.6" cy="285.0" r="6.5" class="pt proj" tabindex="0" data-tip="Swift: support its community&#x27;s migration by 2030"/>
+<text x="316" y="319.5" class="barlab" text-anchor="end">Google, Cloudflare, Microsoft (own systems)</text>
+<circle cx="527.3" cy="315.0" r="6.5" class="pt proj" tabindex="0" data-tip="Each moved its own migration target to 2029 during 2026"/>
+<text x="316" y="349.5" class="barlab" text-anchor="end">Card schemes&#x27; standards body</text>
+<text x="340" y="349.5" class="ptlab strong">No date. Sees no threat before about 2040.</text>
+<text x="316" y="379.5" class="barlab strong" text-anchor="end">Trinidad and Tobago</text>
+<text x="340" y="379.5" class="ptlab strong">No date, no plan, no inventory requirement.</text>
+</svg></div>
+    <figcaption>Trinidad and Tobago and the card-standards body are shown without a date because neither has published one. Hover or tap for what each date requires. Sources:<sup class="ref"><a href="#src-66" aria-label="Source 66">66</a>,<a href="#src-11" aria-label="Source 11">11</a>,<a href="#src-71" aria-label="Source 71">71</a>,<a href="#src-67" aria-label="Source 67">67</a>,<a href="#src-72" aria-label="Source 72">72</a>,<a href="#src-73" aria-label="Source 73">73</a>,<a href="#src-36" aria-label="Source 36">36</a>,<a href="#src-74" aria-label="Source 74">74</a>,<a href="#src-12" aria-label="Source 12">12</a>,<a href="#src-51" aria-label="Source 51">51</a>,<a href="#src-52" aria-label="Source 52">52</a>,<a href="#src-53" aria-label="Source 53">53</a>,<a href="#src-34" aria-label="Source 34">34</a></sup></figcaption>
+  </figure>
+
+  <h3>Finance is behind, almost everywhere</h3>
+  <p>Where supervisors have measured readiness the results are poor. Switzerland surveyed 60 institutions: 72% had neither planned nor started any quantum-safe measure, and 8% had a roadmap.<sup class="ref"><a href="#src-74" aria-label="Source 74">74</a></sup> Hong Kong scored its banking sector 2.3 out of 10.<sup class="ref"><a href="#src-65" aria-label="Source 65">65</a></sup> The securities regulators' global survey found “relatively few firms or regulators have reached the point of testing or installing replacements”.<sup class="ref"><a href="#src-64" aria-label="Source 64">64</a></sup> The technology industry is well ahead of the banks it serves.</p>
+
+  <figure class="fig">
+    <h4>Browsers and cloud networks have moved; banks mostly have not</h4>
+    <p class="sub">Share that has adopted post-quantum protection, by measure. Per cent.</p>
+    <ul class="legend">
+      <li><span class="key sq k1"></span>The web and its infrastructure</li>
+      <li><span class="key sq k2"></span>Financial institutions</li>
+    </ul>
+    <div class="plot narrow"><svg viewBox="0 0 760 198" role="img" class="chart hbars">
+<text x="320" y="16.0" class="barlab" text-anchor="end">Browser traffic through Cloudflare</text>
+<path d="M330,3 h237.2 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-237.2 z" class="bar hl" tabindex="0" data-tip="Cloudflare, June 2026: over two-thirds of browser traffic uses post-quantum key exchange"/>
+<text x="579.2" y="16.0" class="barval">67%</text>
+<text x="320" y="48.0" class="barlab" text-anchor="end">Top million websites</text>
+<path d="M330,35 h190.4 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-190.4 z" class="bar hl" tabindex="0" data-tip="F5 Labs, September 2026: 54% of the top million websites support post-quantum key exchange"/>
+<text x="532.4" y="48.0" class="barval">54%</text>
+<text x="320" y="80.0" class="barlab" text-anchor="end">Same, excluding sites served by Cloudflare</text>
+<path d="M330,67 h75.2 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-75.2 z" class="bar hl" tabindex="0" data-tip="F5 Labs, September 2026: 22% once Cloudflare-hosted sites are removed"/>
+<text x="417.2" y="80.0" class="barval">22%</text>
+<text x="320" y="112.0" class="barlab" text-anchor="end">Swiss financial institutions with a roadmap</text>
+<path d="M330,99 h24.8 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-24.8 z" class="bar b2" tabindex="0" data-tip="FINMA survey of 60 institutions, November 2025 to January 2026: 8% had a roadmap; 72% had planned or done nothing"/>
+<text x="366.8" y="112.0" class="barval">8%</text>
+<text x="320" y="144.0" class="barlab" text-anchor="end">Banks&#x27; own websites</text>
+<path d="M330,131 h6.4 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-6.4 z" class="bar b2" tabindex="0" data-tip="F5 Labs, June 2025: 4 of 145 banks&#x27; websites supported post-quantum key exchange"/>
+<text x="348.4" y="144.0" class="barval">2.9%</text>
+<text x="320" y="176.0" class="barlab" text-anchor="end">Websites with post-quantum certificates</text>
+<path d="M330,163 h1.0 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-1.0 z" class="bar hl" tabindex="0" data-tip="F5 Labs, September 2026: post-quantum certificates are “non-existent on the public web”"/>
+<text x="343.0" y="176.0" class="barval">0%</text>
+<line x1="330" x2="330" y1="0" y2="198" class="axis"/>
+</svg></div>
+    <figcaption>These measure different things and are shown together only to contrast the technology industry with finance. Browser and website figures cover key exchange, which protects secrecy; post-quantum certificates, which protect identity, remain “non-existent on the public web”. Dates of measurement run from June 2025 to September 2026 and are given on hover. Sources:<sup class="ref"><a href="#src-32" aria-label="Source 32">32</a>,<a href="#src-69" aria-label="Source 69">69</a>,<a href="#src-70" aria-label="Source 70">70</a>,<a href="#src-74" aria-label="Source 74">74</a></sup></figcaption>
+  </figure>
+
+  <p>The move is hard for reasons specific to payments. The new signatures are about 38 times larger than the ones they replace, and many card and payment message formats cap the relevant field at 256 bytes. In the one test on a live-like central-bank settlement system, checking a post-quantum signature took about seven and a half times as long.<sup class="ref"><a href="#src-76" aria-label="Source 76">76</a>,<a href="#src-35" aria-label="Source 35">35</a></sup> The security modules and certificate authorities that banks depend on are among the product types the US government lists as not yet widely available in post-quantum form.<sup class="ref"><a href="#src-32" aria-label="Source 32">32</a></sup> One specialist's summary applies to every small country: “Your migration timeline is bounded by your slowest vendor, not your fastest regulator.”<sup class="ref"><a href="#src-72" aria-label="Source 72">72</a></sup></p>
+
+  <h3>What a break would cost</h3>
+  <p>There is one number, and it is thin. A 2023 think-tank model put the indirect cost of a single-day quantum attack on one large US bank's access to the Federal Reserve's payment system at US$2.0 to 3.3 trillion, or 10% to 17% of US output. Citi repeated it in January 2026.<sup class="ref"><a href="#src-77" aria-label="Source 77">77</a>,<a href="#src-78" aria-label="Source 78">78</a></sup> This report found no estimate from the IMF, the Financial Stability Board or the Federal Reserve. In crypto-assets, between a quarter and a third of all Bitcoin sits in addresses whose public keys are already visible, depending on who counts.<sup class="ref"><a href="#src-78" aria-label="Source 78">78</a>,<a href="#src-79" aria-label="Source 79">79</a>,<a href="#src-80" aria-label="Source 80">80</a></sup></p>
+  <p>For a small economy the direct loss is not the main issue. The issue is dependence. A UN University brief warns that poorer countries face “significant financial, technical and workforce barriers” to this transition and that the gap could widen existing divides.<sup class="ref"><a href="#src-81" aria-label="Source 81">81</a></sup> The G7 experts note that smaller institutions have “higher levels of vendor dependency”.<sup class="ref"><a href="#src-73" aria-label="Source 73">73</a></sup> In the Caribbean this report found one regional consultation that mentions the subject and no statement from any central bank.<sup class="ref"><a href="#src-82" aria-label="Source 82">82</a></sup> Section 5 looks at what that means for Trinidad and Tobago.</p>
+</section>
+
+<section id="weak">
+  <p class="eyebrow">05 · The exposure</p>
+  <h2>How weak is Trinidad and Tobago's position?</h2>
+  <p class="lede">The cryptography is not the weak part. Trinidad and Tobago uses the same algorithms as London or Singapore, mostly delivered by the same suppliers. What is weak is the structure those locks sit in and the country's ability to change them. This section sets out what published documents show. It reports no technical flaw in any system, because none is public and none was looked for.</p>
+
+  <h3>1. A great deal rests on very few points</h3>
+  <p>Every retail system, the bond market's cash side, the stock exchange's cash side, government payments and the banks' reserve balances all settle in safe-tt.<sup class="ref"><a href="#src-16" aria-label="Source 16">16</a></sup> The Central Bank owns it, operates it and is also its overseer. One private company, Infolink, holds every licence for an interbank retail payment system; the Central Bank's register lists no other operator.<sup class="ref"><a href="#src-2" aria-label="Source 2">2</a></sup> The clearing house used to be part-owned by the Central Bank and moved into Infolink in 2019.<sup class="ref"><a href="#src-83" aria-label="Source 83">83</a>,<a href="#src-24" aria-label="Source 24">24</a></sup></p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Point of concentration</th><th>What depends on it</th><th>What is published about its resilience</th></tr></thead>
+    <tbody>
+      <tr><td>safe-tt</td><td>Final settlement of everything; TT$450 billion a year.</td><td>An IMF mission in 2022 found recovery tested only by tabletop exercise and a recovery site covering only selected critical services. A failover test was run in 2026; its scope and result are not published.<sup class="ref"><a href="#src-14" aria-label="Source 14">14</a>,<a href="#src-22" aria-label="Source 22">22</a></sup></td></tr>
+      <tr><td>Infolink</td><td>The clearing house, cheque clearing and LINX: about 78 million transactions a year, including government salaries.</td><td>Payment-card security certification held since 2021. The only recovery fact on its website is a “warm” backup site commissioned in 2006.<sup class="ref"><a href="#src-24" aria-label="Source 24">24</a>,<a href="#src-23" aria-label="Source 23">23</a></sup></td></tr>
+      <tr><td>One software supplier</td><td>The clearing house, cheque clearing and the planned regional cross-border system all run on Montran.</td><td>Nothing published.<sup class="ref"><a href="#src-16" aria-label="Source 16">16</a>,<a href="#src-22" aria-label="Source 22">22</a></sup></td></tr>
+      <tr><td>The state telecom company, TSTT</td><td>Network links for a state bank and the National Insurance Board; an e-money service; the chosen host for the national identity-checking platform.</td><td>An outage in August 2023 took a state bank's online channels and the insurance board down together. Its systems were breached in October 2023.<sup class="ref"><a href="#src-84" aria-label="Source 84">84</a>,<a href="#src-85" aria-label="Source 85">85</a></sup></td></tr>
+      <tr><td>Foreign parent banks' systems</td><td>Two of the four largest banks.</td><td>Both lost Caribbean banking applications in the global software failure of July 2024.<sup class="ref"><a href="#src-86" aria-label="Source 86">86</a></sup></td></tr>
+      <tr><td>One overseas supplier for instant payments</td><td>The planned national fast-payment system.</td><td>Not yet built.<sup class="ref"><a href="#src-22" aria-label="Source 22">22</a></sup></td></tr>
+    </tbody>
+  </table></div>
+  <p>Concentration has a benefit: a small number of systems is easier to defend and to upgrade than a sprawl. It only works if those few are demonstrably strong. The public record does not demonstrate it. No availability figure, outage count or incident statistic has been published for safe-tt, the clearing house or LINX for any year.</p>
+
+  <h3>2. The best-documented failure was not an attack</h3>
+  <p>The Central Bank's electronic cheque clearing went live on 6 February 2023. A year later the government's accounts for that year were found to understate revenue by TT$2.6 billion, later put at TT$3.38 billion. The Ministry of Finance attributed it to posting errors, including double booking and misplaced decimal points, arising from the new system and the file-transfer platform used to share cheque images. The Central Bank told the ministry a malfunction in the system had caused a processing error.<sup class="ref"><a href="#src-15" aria-label="Source 15">15</a>,<a href="#src-87" aria-label="Source 87">87</a></sup></p>
+  <p>The Auditor General's findings on governance are the important part. There was no contract for the system between the Central Bank and the Treasury, no service-level agreement for the file platform, and the Central Bank “has not issued a report on how the problem was resolved”. In July 2024 the then Governor declined the Auditor General's request to examine the systems.<sup class="ref"><a href="#src-15" aria-label="Source 15">15</a>,<a href="#src-88" aria-label="Source 88">88</a></sup> Access was granted a year later under a new Governor. An IT audit in November 2025 found “irregularities and deficiencies”, which were sent to the Governor by letter and have not been published.<sup class="ref"><a href="#src-27" aria-label="Source 27">27</a></sup></p>
+  <p>A multi-billion-dollar error in a core system went unnoticed for a year, and independent review was refused, then delayed. That says more about the country's readiness for a subtle failure than any technical detail would.</p>
+
+  <h3>3. Oversight has holes that the authorities have themselves described</h3>
+  <ul>
+    <li>The government securities settlement system is, in the Central Bank's words, “currently not overseen by neither the Central Bank nor the TTSEC”.<sup class="ref"><a href="#src-16" aria-label="Source 16">16</a></sup></li>
+    <li>The Central Bank says assessments against international standards “revealed” gaps in the retail systems. It has published none of the assessments.<sup class="ref"><a href="#src-1" aria-label="Source 1">1</a></sup></li>
+    <li>The IMF recommended a national payments law in 2020. A draft went to consultation from March to June 2026 and has not reached Parliament. Until it does, oversight rests on guidelines.<sup class="ref"><a href="#src-89" aria-label="Source 89">89</a>,<a href="#src-22" aria-label="Source 22">22</a></sup></li>
+    <li>The cybersecurity guideline covers Central Bank licensees. Credit unions, the National Insurance Board and the new state payments company sit outside it. The payments company was not on the Central Bank's register as of November 2025.<sup class="ref"><a href="#src-13" aria-label="Source 13">13</a>,<a href="#src-2" aria-label="Source 2">2</a></sup></li>
+    <li>The IMF's 2022 mission found one examiner with IT qualifications, working on cyber part-time. A dedicated cyber supervision unit was still a plan in 2026.<sup class="ref"><a href="#src-14" aria-label="Source 14">14</a>,<a href="#src-89" aria-label="Source 89">89</a></sup></li>
+  </ul>
+
+  <h3>4. Things have gone wrong before</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Date</th><th>What happened</th><th>Effect on financial services</th></tr></thead>
+    <tbody>
+      <tr><td>December 2020</td><td>An undersea cable break and a power failure in Curaçao.</td><td>Internet degraded across all providers; LINX terminals temporarily shut down.<sup class="ref"><a href="#src-90" aria-label="Source 90">90</a></sup></td></tr>
+      <tr><td>February 2023 onward</td><td>Fault in the new cheque-clearing arrangements.</td><td>Public revenue misstated by up to TT$3.38 billion.<sup class="ref"><a href="#src-15" aria-label="Source 15">15</a></sup></td></tr>
+      <tr><td>August 2023</td><td>State telecom network outage.</td><td>A state bank's online banking and the National Insurance Board went down together.<sup class="ref"><a href="#src-84" aria-label="Source 84">84</a></sup></td></tr>
+      <tr><td>October 2023</td><td>State telecom breached; data on more than 800,000 customers leaked.</td><td>The company is also an e-money issuer and the planned host of the national identity platform.<sup class="ref"><a href="#src-85" aria-label="Source 85">85</a></sup></td></tr>
+      <tr><td>December 2023</td><td>Ransomware at the National Insurance Board.</td><td>All offices closed for days.<sup class="ref"><a href="#src-28" aria-label="Source 28">28</a></sup></td></tr>
+      <tr><td>July 2024</td><td>Global failure of a security product.</td><td>Two foreign-owned banks' Caribbean applications down.<sup class="ref"><a href="#src-86" aria-label="Source 86">86</a></sup></td></tr>
+      <tr><td>October 2025</td><td>A large bank's teller system failed.</td><td>Branch service delayed; cause not disclosed.<sup class="ref"><a href="#src-91" aria-label="Source 91">91</a></sup></td></tr>
+      <tr><td>November 2026</td><td>The national identity-checking platform is revealed never to have gone live.</td><td>See below.<sup class="ref"><a href="#src-17" aria-label="Source 17">17</a></sup></td></tr>
+    </tbody>
+  </table></div>
+  <p>None of these was a break of cryptography. Most were ordinary failures of shared services. They show how far one fault travels in a system this concentrated.</p>
+
+  <h3>5. The identity layer is fragmented and its flagship has failed</h3>
+  <p>Cryptography proves that a key signed something. It cannot prove who holds the key. That depends on identity checks, and Trinidad and Tobago has four separate tracks: a national electronic identity project funded by European and Latin American development banks, a credentials platform launched in April 2026, a separate Tobago identity card launched in September, and an identity-checking platform for banks and ministries.<sup class="ref"><a href="#src-37" aria-label="Source 37">37</a>,<a href="#src-92" aria-label="Source 92">92</a>,<a href="#src-93" aria-label="Source 93">93</a></sup> No published document describes a common framework binding them.</p>
+  <p>The fourth is in dispute. On 18 November the state telecom company wrote to the platform's developer claiming about TT$12 million. Its letter says the platform “has never been brought into live operation” and that in testing it accepted false, expired and non-government documents and let a person pass using someone else's identification with their own photograph.<sup class="ref"><a href="#src-17" aria-label="Source 17">17</a></sup> These are one side's allegations. If accurate, the system meant to stop impersonation could not tell one person from another.</p>
+  <p>At login, the Central Bank's rule asks for a second factor but does not say what kind. The largest bank's published options include a code by text message.<sup class="ref"><a href="#src-13" aria-label="Source 13">13</a>,<a href="#src-38" aria-label="Source 38">38</a></sup> The first report in this series found that 18 of 33 institutions enforced the basic control against forged email.<sup class="ref"><a href="#src-94" aria-label="Source 94">94</a></sup></p>
+
+  <h3>6. Nobody is responsible for changing the locks</h3>
+  <p>This is the finding specific to this report. No Trinidad and Tobago authority, bank or payment operator has published anything on replacing RSA and elliptic-curve cryptography, on keeping an inventory of keys and certificates, or on a timetable. Nothing was found from the central banks of Jamaica, Barbados, the Bahamas or the Eastern Caribbean either.<sup class="ref"><a href="#src-82" aria-label="Source 82">82</a></sup></p>
+  <div class="versus">
+    <div class="dfn">
+      <p class="cap">Singapore's proposal, November 2026</p>
+      <h4>A regulator setting dates</h4>
+      <ul>
+        <li>Every institution keeps an inventory of “the algorithms, key lengths and protocols in use”.</li>
+        <li>A migration plan by 31 December 2027.</li>
+        <li>Critical systems moved by 31 December 2030; everything by 31 December 2034.</li>
+        <li>The largest banks and the national payment switch submit plans to the regulator by 30 June 2027.</li>
+        <li>New systems must support the new algorithms or be upgradable.<sup class="ref"><a href="#src-12" aria-label="Source 12">12</a></sup></li>
+      </ul>
+    </div>
+    <div class="atk">
+      <p class="cap">Trinidad and Tobago, November 2026</p>
+      <h4>No dates and no inventory</h4>
+      <ul>
+        <li>No requirement to list keys, certificates or algorithms.</li>
+        <li>No migration plan, target year or consultation.</li>
+        <li>No mention of the subject in the cybersecurity guideline, the stability report or the draft payments law.<sup class="ref"><a href="#src-13" aria-label="Source 13">13</a>,<a href="#src-22" aria-label="Source 22">22</a>,<a href="#src-16" aria-label="Source 16">16</a></sup></li>
+        <li>Timetable set by Swift (2030), the card schemes (no date) and software suppliers (unknown).<sup class="ref"><a href="#src-36" aria-label="Source 36">36</a>,<a href="#src-34" aria-label="Source 34">34</a></sup></li>
+        <li>New national systems being procured with no published cryptographic requirements.</li>
+      </ul>
+    </div>
+  </div>
+  <p>The honest counter-argument is that a small country should let its suppliers do this work. Most of it will indeed arrive in software updates. But three things will not. Somebody has to find the old equipment that will never be updated. Somebody has to manage certificates so they do not expire or get copied. And somebody has to write the requirement into contracts for systems being bought now, which will still be running in 2040.</p>
+
+  <h3>How hard would it be for an attacker?</h3>
+  <p>This report will not describe how to attack anything. At the level of judgment, three things can be said.</p>
+  <p>First, nobody would start with the mathematics. As Section 6 shows, this month's attackers took keys, passwords and trusted suppliers' access, and used impersonation. The first report judged the sector not ready for a determined group using current AI tools, and the second found nothing had changed.<sup class="ref"><a href="#src-94" aria-label="Source 94">94</a>,<a href="#src-95" aria-label="Source 95">95</a></sup> Those judgments stand.</p>
+  <p>Second, the structure raises the stakes. Because so much runs through so few shared points, a failure at one of them, whether from attack, error or an expired certificate, reaches most of the country's payments. The published history shows such failures happening without any attacker.</p>
+  <p>Third, the cryptographic exposure is real but mostly later. The live risk today is old equipment and unmanaged keys. The risk in the early 2030s is that the country's suppliers have moved and its own systems, built in the 2020s without the requirement, have not.</p>
+
+  <h3>Scorecard: cryptographic resilience</h3>
+  <p>Ratings are the author's judgment from published sources, on a scale of 1 (absent) to 5 (strong). They are separate from the overall readiness score of about 2.0 in the earlier reports.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Area</th><th>Rating</th><th>Basis</th></tr></thead>
+    <tbody>
+      <tr><td>Strength of the locks in everyday use</td><td><span class="pips"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span>3.0</td><td>Chip-and-PIN, universal contactless and global suppliers' web encryption. Text-message codes still allowed at login.<sup class="ref"><a href="#src-22" aria-label="Source 22">22</a>,<a href="#src-38" aria-label="Source 38">38</a></sup></td></tr>
+      <tr><td>Knowing which locks are in use</td><td><span class="pips"><i class="on"></i><i></i><i></i><i></i><i></i></span>1.0</td><td>No inventory required or published.</td></tr>
+      <tr><td>Rules on keys and certificates</td><td><span class="pips"><i class="on"></i><i></i><i></i><i></i><i></i></span>1.0</td><td>Not mentioned in the guideline.<sup class="ref"><a href="#src-13" aria-label="Source 13">13</a></sup></td></tr>
+      <tr><td>Plan to replace vulnerable algorithms</td><td><span class="pips"><i class="on"></i><i></i><i></i><i></i><i></i></span>1.0</td><td>None found.</td></tr>
+      <tr><td>Concentration and single points</td><td><span class="pips"><i class="on"></i><i class="half"></i><i></i><i></i><i></i></span>1.5</td><td>One settlement system, one retail operator, one software supplier across three systems.<sup class="ref"><a href="#src-2" aria-label="Source 2">2</a>,<a href="#src-16" aria-label="Source 16">16</a></sup></td></tr>
+      <tr><td>Evidence of recovery and continuity</td><td><span class="pips"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span>2.0</td><td>A failover test in 2026, unpublished; earlier testing on paper only.<sup class="ref"><a href="#src-22" aria-label="Source 22">22</a>,<a href="#src-14" aria-label="Source 14">14</a></sup></td></tr>
+      <tr><td>Oversight and law</td><td><span class="pips"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span>2.0</td><td>Guidelines without a payments law; one system with no overseer.<sup class="ref"><a href="#src-16" aria-label="Source 16">16</a>,<a href="#src-89" aria-label="Source 89">89</a></sup></td></tr>
+      <tr><td>Identity and authentication</td><td><span class="pips"><i class="on"></i><i class="half"></i><i></i><i></i><i></i></span>1.5</td><td>Four tracks, no common framework, flagship platform never live.<sup class="ref"><a href="#src-17" aria-label="Source 17">17</a></sup></td></tr>
+      <tr><td>Leverage over suppliers</td><td><span class="pips"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span>2.0</td><td>Small buyer, but several large purchases are still open.</td></tr>
+      <tr><td>Supervisory skills</td><td><span class="pips"><i class="on"></i><i class="half"></i><i></i><i></i><i></i></span>1.5</td><td>A dedicated cyber unit still planned; skills shortage acknowledged.<sup class="ref"><a href="#src-89" aria-label="Source 89">89</a>,<a href="#src-22" aria-label="Source 22">22</a></sup></td></tr>
+      <tr><td><b>Average</b></td><td><b>1.7</b></td><td>16.5 out of 50.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="firms">
+  <p class="eyebrow">06 · The defenders</p>
+  <h2>What cyber-defence firms said this week about AI attacks</h2>
+  <p class="lede">The last week of November produced the first measured numbers on what the industry calls Black October, and a clearer account of how the attacks work. The firms agree on speed and volume. They disagree on how much of it is really AI, and that disagreement is worth as much attention as the headline.</p>
+
+  <h3>The responders are full</h3>
+  <p>On 30 November Reuters published a survey of 16 incident-response, technology and insurance firms. Most reported that breaches in October rose by between 30% and 100% against a year earlier or against the rest of 2026.<sup class="ref"><a href="#src-18" aria-label="Source 18">18</a></sup> Sygnia, a response firm, said it turned away as many victims on one day, 29 October, as it had from January to June. Palo Alto Networks described “an acute capacity crunch across the broader industry”. A ransomware gang was quoted telling a paying victim: “We are too busy currently. Please wait patiently.”<sup class="ref"><a href="#src-18" aria-label="Source 18">18</a></sup></p>
+
+  <figure class="fig">
+    <h4>Most responders reported a jump in October; a few reported none</h4>
+    <p class="sub">Change in incidents or requests for help in October 2026 as reported by each firm. Per cent. Baselines differ and are given on hover.</p>
+    <ul class="legend">
+      <li><span class="key sq k1"></span>Reported an increase</li>
+      <li><span class="key sq kn"></span>Reported no change</li>
+    </ul>
+    <div class="plot narrow"><svg viewBox="0 0 760 314" role="img" class="chart hbars">
+<text x="180" y="14.5" class="barlab" text-anchor="end">GuidePoint</text>
+<path d="M190,3 h461.1 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-461.1 z" class="bar hl" tabindex="0" data-tip="GuidePoint Security: a fivefold increase in calls from regular customers for response teams"/>
+<text x="663.1" y="14.5" class="barval">+400%</text>
+<text x="180" y="42.5" class="barlab" text-anchor="end">Sygnia</text>
+<path d="M190,31 h228.6 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-228.6 z" class="bar hl" tabindex="0" data-tip="Sygnia: attacks tripled in October from a year earlier; turned victims away"/>
+<text x="430.6" y="42.5" class="barval">+200%</text>
+<text x="180" y="70.5" class="barlab" text-anchor="end">Wiz</text>
+<path d="M190,59 h228.6 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-228.6 z" class="bar hl" tabindex="0" data-tip="Wiz: a threefold increase in requests for investigations"/>
+<text x="430.6" y="70.5" class="barval">+200%</text>
+<text x="180" y="98.5" class="barlab" text-anchor="end">Cisco</text>
+<path d="M190,87 h112.3 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-112.3 z" class="bar hl" tabindex="0" data-tip="Cisco: October incident volume more than double its 2026 average"/>
+<text x="314.3" y="98.5" class="barval">+100%</text>
+<text x="180" y="126.5" class="barlab" text-anchor="end">Arctic Wolf</text>
+<path d="M190,115 h86.7 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-86.7 z" class="bar hl" tabindex="0" data-tip="Arctic Wolf: 78% more cases than an average month (its own figures, 20 November)"/>
+<text x="288.7" y="126.5" class="barval">+78%</text>
+<text x="180" y="154.5" class="barlab" text-anchor="end">Kroll</text>
+<path d="M190,143 h79.7 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-79.7 z" class="bar hl" tabindex="0" data-tip="Kroll: up 72% on October 2025"/>
+<text x="281.7" y="154.5" class="barval">+72%</text>
+<text x="180" y="182.5" class="barlab" text-anchor="end">LevelBlue</text>
+<path d="M190,171 h65.8 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-65.8 z" class="bar hl" tabindex="0" data-tip="LevelBlue: up 60% on October 2025"/>
+<text x="267.8" y="182.5" class="barval">+60%</text>
+<text x="180" y="210.5" class="barlab" text-anchor="end">Rapid7</text>
+<path d="M190,199 h43.7 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-43.7 z" class="bar hl" tabindex="0" data-tip="Rapid7: up 41% on a year earlier; severe incidents level"/>
+<text x="245.7" y="210.5" class="barval">+41%</text>
+<text x="180" y="238.5" class="barlab" text-anchor="end">Booz Allen Hamilton</text>
+<path d="M190,227 h27.4 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-27.4 z" class="bar hl" tabindex="0" data-tip="Booz Allen Hamilton: up 27% on October 2025"/>
+<text x="229.4" y="238.5" class="barval">+27%</text>
+<text x="180" y="266.5" class="barlab" text-anchor="end">Sophos</text>
+<path d="M190,255 h1.0 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-1.0 z" class="bar" tabindex="0" data-tip="Sophos: incident count flat on a year earlier; billable hours up 23%"/>
+<text x="203.0" y="266.5" class="barval">no change</text>
+<text x="180" y="294.5" class="barlab" text-anchor="end">Huntress</text>
+<path d="M190,283 h1.0 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-1.0 z" class="bar" tabindex="0" data-tip="Huntress: incident count flat on a year earlier"/>
+<text x="203.0" y="294.5" class="barval">no change</text>
+<line x1="190" x2="190" y1="0" y2="314" class="axis"/>
+</svg></div>
+    <figcaption>Self-reported by the firms, with different measures and baselines: some compare with October 2025, some with an average month in 2026, some count calls and others cases. “Threefold” is shown as +200% and “fivefold” as +400%. Reuters did not report how many of these incidents involved AI tools. Sources:<sup class="ref"><a href="#src-18" aria-label="Source 18">18</a>,<a href="#src-96" aria-label="Source 96">96</a>,<a href="#src-97" aria-label="Source 97">97</a></sup></figcaption>
+  </figure>
+
+  <p>Arctic Wolf's own figures, published on 20 November, break the rise down. Its cases from non-customers were 78% above an average month. Network intrusions rose 96% and ransomware 77%, while email-fraud cases “remained relatively steady”. Financial services was among the five sectors with the most cases. The firm called it “the start of a new normal”.<sup class="ref"><a href="#src-96" aria-label="Source 96">96</a></sup> NCC Group counted 1,049 ransomware claims in October, up 23% on September after a record quarter.<sup class="ref"><a href="#src-98" aria-label="Source 98">98</a></sup></p>
+
+  <h3>Old weaknesses, exploited in minutes</h3>
+  <p>Every agency and firm that described the attacks this week said the same thing about them: the techniques are old. Britain's cyber agency wrote on 24 November that it has “seen a marked rise in AI-assisted cyber attacks” since September and that “none of the weaknesses being exploited are new or novel”. What has changed “is how quickly and persistently threat actors can conduct attacks – at low cost”.<sup class="ref"><a href="#src-99" aria-label="Source 99">99</a></sup> The weaknesses it lists are passwords left in code, misconfigured cloud systems, default logins and poorly protected interfaces between systems.</p>
+  <p>Microsoft, naming six state-backed and criminal groups on 25 November, said the main tool “does not introduce new attack techniques” but can go from first look to lasting privileged access “in a matter of minutes”.<sup class="ref"><a href="#src-100" aria-label="Source 100">100</a></sup> Palo Alto's researchers measured the difference inside one intrusion: the human attacker averaged 24 seconds between commands, the AI agent 1.4 seconds, with no typing errors. Another actor ran more than 8,000 commands in twelve days. Their conclusion: “detection and response times must drop to minutes, not hours.”<sup class="ref"><a href="#src-19" aria-label="Source 19">19</a></sup> Google's threat team reported on 16 November that attackers had, for the first time, automated the whole path from finding a flaw to exploiting it “without a human in the loop”.<sup class="ref"><a href="#src-101" aria-label="Source 101">101</a></sup></p>
+
+  <figure class="fig">
+    <h4>Attack steps are now timed in seconds and minutes; recovery is still timed in weeks</h4>
+    <p class="sub">Times reported by defence firms in 2026, on a log scale.</p>
+    <ul class="legend">
+      <li><span class="key k2"></span>Attackers</li>
+      <li><span class="key k1"></span>Defenders</li>
+    </ul>
+    <div class="plot"><svg viewBox="0 0 980 486" role="img" class="chart timerows" aria-label="Attack step times against detection, notice and recovery times, log scale">
+<line x1="440.0" x2="440.0" y1="6" y2="456" class="grid"/>
+<text x="440.0" y="474" class="tick" text-anchor="middle">1 sec</text>
+<line x1="554.6" x2="554.6" y1="6" y2="456" class="grid"/>
+<text x="554.6" y="474" class="tick" text-anchor="middle">1 min</text>
+<line x1="669.1" x2="669.1" y1="6" y2="456" class="grid"/>
+<text x="669.1" y="474" class="tick" text-anchor="middle">1 hour</text>
+<line x1="758.1" x2="758.1" y1="6" y2="456" class="grid"/>
+<text x="758.1" y="474" class="tick" text-anchor="middle">1 day</text>
+<line x1="853.3" x2="853.3" y1="6" y2="456" class="grid"/>
+<text x="853.3" y="474" class="tick" text-anchor="middle">1 month</text>
+<text x="0" y="26" class="lane">ATTACKERS</text>
+<text x="424" y="55.5" class="barlab" text-anchor="end">AI agent: gap between commands</text>
+<line x1="440" x2="449.4" y1="51.0" y2="51.0" class="stem atk"/>
+<circle cx="449.4" cy="51.0" r="6.5" class="pt atk" tabindex="0" data-tip="Unit 42, 25 November 2026: median 1.4 seconds between an AI agent&#x27;s commands"/>
+<text x="461.4" y="55.5" class="barval">1.4 sec</text>
+<text x="424" y="85.5" class="barlab" text-anchor="end">Human attacker: gap between commands</text>
+<line x1="440" x2="528.9" y1="81.0" y2="81.0" class="stem atk"/>
+<circle cx="528.9" cy="81.0" r="6.5" class="pt atk" tabindex="0" data-tip="Unit 42, 25 November 2026: a human attacker averaged about 24 seconds between commands"/>
+<text x="540.9" y="85.5" class="barval">24 sec</text>
+<text x="424" y="115.5" class="barlab" text-anchor="end">Free coding agent reaches a (decoy) key at a financial firm</text>
+<line x1="440" x2="604.7" y1="111.0" y2="111.0" class="stem atk"/>
+<circle cx="604.7" cy="111.0" r="6.5" class="pt atk" tabindex="0" data-tip="Jesta via The Register, 24 November 2026: under six minutes, at no cost; the key was a decoy"/>
+<text x="616.7" y="115.5" class="barval">under 6 min</text>
+<text x="424" y="145.5" class="barlab" text-anchor="end">AI agents find and exploit an unknown flaw</text>
+<line x1="440" x2="621.7" y1="141.0" y2="141.0" class="stem atk"/>
+<circle cx="621.7" cy="141.0" r="6.5" class="pt atk" tabindex="0" data-tip="Amazon, reported 24 November 2026: a previously unknown flaw found and exploited in about 11 minutes"/>
+<text x="633.7" y="145.5" class="barval">11 min</text>
+<text x="424" y="175.5" class="barlab" text-anchor="end">AI tool: stolen login to deep system access</text>
+<line x1="440" x2="630.4" y1="171.0" y2="171.0" class="stem atk"/>
+<circle cx="630.4" cy="171.0" r="6.5" class="pt atk" tabindex="0" data-tip="Google, cited by Cisco Talos, 25 November 2026: compromised credential to deep access in as little as 15 minutes"/>
+<text x="642.4" y="175.5" class="barval">15 min</text>
+<text x="424" y="205.5" class="barlab" text-anchor="end">Criminals&#x27; average time to spread inside a network</text>
+<line x1="440" x2="648.8" y1="201.0" y2="201.0" class="stem atk"/>
+<circle cx="648.8" cy="201.0" r="6.5" class="pt atk" tabindex="0" data-tip="CrowdStrike 2026 Global Threat Report: average breakout time 29 minutes"/>
+<text x="660.8" y="205.5" class="barval">29 min</text>
+<text x="424" y="235.5" class="barlab" text-anchor="end">Fastest cases: first entry to data theft</text>
+<line x1="440" x2="674.2" y1="231.0" y2="231.0" class="stem atk"/>
+<circle cx="674.2" cy="231.0" r="6.5" class="pt atk" tabindex="0" data-tip="Unit 42 incident response report 2026: 72 minutes in the fastest cases"/>
+<text x="686.2" y="235.5" class="barval">72 min</text>
+<text x="424" y="265.5" class="barlab" text-anchor="end">AI tool: first targeting to privileged access</text>
+<line x1="440" x2="699.9" y1="261.0" y2="261.0" class="stem atk"/>
+<circle cx="699.9" cy="261.0" r="6.5" class="pt atk" tabindex="0" data-tip="Microsoft, 25 November 2026: under three hours in several intrusions by one group; “a matter of minutes” in some configurations"/>
+<text x="711.9" y="265.5" class="barval">under 3 h</text>
+<text x="0" y="296" class="lane">DEFENDERS</text>
+<text x="424" y="325.5" class="barlab" text-anchor="end">Decoy system flags the visitor as an AI agent</text>
+<line x1="440" x2="556.4" y1="321.0" y2="321.0" class="stem dfn"/>
+<circle cx="556.4" cy="321.0" r="6.5" class="pt dfn" tabindex="0" data-tip="Jesta via The Register: flagged as an AI agent after about 64 seconds"/>
+<text x="568.4" y="325.5" class="barval">64 sec</text>
+<text x="424" y="355.5" class="barlab" text-anchor="end">Central Bank rule: first notice of an incident</text>
+<line x1="440" x2="758.1" y1="351.0" y2="351.0" class="stem dfn"/>
+<circle cx="758.1" cy="351.0" r="6.5" class="pt dfn" tabindex="0" data-tip="Central Bank of Trinidad and Tobago guideline: alert within 24 hours of becoming aware"/>
+<text x="770.1" y="355.5" class="barval">24 h</text>
+<text x="424" y="385.5" class="barlab" text-anchor="end">Swiss advice: patch internet-facing systems</text>
+<line x1="440" x2="758.1" y1="381.0" y2="381.0" class="stem dfn"/>
+<circle cx="758.1" cy="381.0" r="6.5" class="pt dfn" tabindex="0" data-tip="Swiss National Cyber Security Centre, November 2026: patch internet-facing systems within 24 hours"/>
+<text x="770.1" y="385.5" class="barval">24 h</text>
+<text x="424" y="415.5" class="barlab" text-anchor="end">Median time an intruder stays before detection</text>
+<line x1="440" x2="831.9" y1="411.0" y2="411.0" class="stem dfn"/>
+<circle cx="831.9" cy="411.0" r="6.5" class="pt dfn" tabindex="0" data-tip="Mandiant M-Trends 2026: median dwell time 14 days"/>
+<text x="843.9" y="415.5" class="barval">14 days</text>
+<text x="424" y="445.5" class="barlab" text-anchor="end">Median recovery from ransomware</text>
+<line x1="440" x2="841.9" y1="441.0" y2="441.0" class="stem dfn"/>
+<circle cx="841.9" cy="441.0" r="6.5" class="pt dfn" tabindex="0" data-tip="Rubrik Zero Labs, November 2026: median recovery 20 days; 28% took more than six weeks"/>
+<text x="853.9" y="445.5" class="barval">20 days</text>
+<line x1="440" x2="440" y1="6" y2="456" class="axis"/>
+</svg></div>
+    <figcaption>Each figure is one firm's observation or average, not an industry-wide measure. Hover or tap for the source of each. Sources:<sup class="ref"><a href="#src-19" aria-label="Source 19">19</a>,<a href="#src-102" aria-label="Source 102">102</a>,<a href="#src-103" aria-label="Source 103">103</a>,<a href="#src-104" aria-label="Source 104">104</a>,<a href="#src-105" aria-label="Source 105">105</a>,<a href="#src-106" aria-label="Source 106">106</a>,<a href="#src-100" aria-label="Source 100">100</a>,<a href="#src-107" aria-label="Source 107">107</a>,<a href="#src-108" aria-label="Source 108">108</a></sup></figcaption>
+  </figure>
+
+  <h3>Finance is named first</h3>
+  <p>The FBI's 13 November bulletin lists financial services first among ten targeted sectors and says data on about 67,000 people was taken from South Korean financial institutions.<sup class="ref"><a href="#src-109" aria-label="Source 109">109</a></sup> Microsoft's follow-up on 29 November describes a criminal group based in Cambodia “going after financial-sector organizations, mostly in Southeast Asia”.<sup class="ref"><a href="#src-110" aria-label="Source 110">110</a></sup> A non-profit monitoring network found that payment, banking and crypto services drew more than 40% of the requests its decoy systems received from these tools.<sup class="ref"><a href="#src-111" aria-label="Source 111">111</a></sup></p>
+  <p>Two items show how low the bar has become. On 16 November someone using a free coding assistant, a web browser and a standard command-line tool reached what looked like an access key at a large financial firm in under six minutes, at no cost. The key was a decoy, and the firm's defence supplier had flagged the visitor as an AI agent after about 64 seconds.<sup class="ref"><a href="#src-103" aria-label="Source 103">103</a></sup> And on 30 November researchers described Android malware that imitates 182 banks in 56 countries, records the victim's own face video to pass identity checks, and sends the victim's text messages to an AI model to judge who is wealthy enough to target first.<sup class="ref"><a href="#src-112" aria-label="Source 112">112</a></sup></p>
+  <p>The year's annual reports give the baseline. Financial firms were 14.6% of Mandiant's investigations, second only to technology. IBM puts the average cost of a breach at a financial firm at US$6.3 million and says one in four malicious breaches now involves AI.<sup class="ref"><a href="#src-107" aria-label="Source 107">107</a>,<a href="#src-113" aria-label="Source 113">113</a></sup> Australia's central bank said on 30 November that cyberattacks “are being increasingly enabled by developments in AI”.<sup class="ref"><a href="#src-114" aria-label="Source 114">114</a></sup></p>
+
+  <h3>They are not breaking the locks. They are taking the keys.</h3>
+  <p>This is where the week's reporting meets the rest of this report. None of the attacks described broke any encryption. They stole the keys that encryption depends on. Amazon said AI service keys were being stolen “at industrial scale”.<sup class="ref"><a href="#src-115" aria-label="Source 115">115</a></sup> One campaign disclosed on 30 November took more than 50,000 credentials from 400 organisations in ten days, including the private keys to crypto wallets.<sup class="ref"><a href="#src-20" aria-label="Source 20">20</a></sup> In another, attackers who got into 24 firewall-management servers at 22 organisations, financial firms among them, copied the internal certificate-authority files and issued themselves a certificate.<sup class="ref"><a href="#src-21" aria-label="Source 21">21</a></sup> A certificate authority is what lets an organisation's systems decide which other systems to trust.</p>
+  <p>The attempts on identity checks are instructive in both directions. Amazon watched AI agents try to pass live face checks at two crypto exchanges using real-time deepfakes; every attempt it recorded was rejected.<sup class="ref"><a href="#src-115" aria-label="Source 115">115</a></sup> And IBM found that only 34% of organisations have a view of what cryptographic keys and certificates they hold.<sup class="ref"><a href="#src-113" aria-label="Source 113">113</a></sup> An institution that cannot list its keys cannot tell when one has been copied, and cannot replace them when the algorithms change.</p>
+
+  <div class="aside">
+    <h4>On the encryption rumours, the firms were careful</h4>
+    <p>On 29 November a group of 21 academic and industry cryptographers announced a Cryptography Incident Review Group to assess claimed advances and help organisations respond to “potential breaks in encryption”. The person who announced it works at Anthropic and said it is independent and that his post “should not be taken as any sort of announcement”. Coinbase said it “has seen no specific, actionable information indicating an immediate practical threat to modern cryptography”.<sup class="ref"><a href="#src-116" aria-label="Source 116">116</a></sup> DigiCert, a large certificate issuer, predicts an “AI-and-quantum RSA research breakthrough” in 2027 under research conditions.<sup class="ref"><a href="#src-117" aria-label="Source 117">117</a></sup></p>
+  </div>
+
+  <h3>The sceptics</h3>
+  <p>The same Reuters survey carries its own dissent. Rapid7's cases were up 41%, but its vice-president “was wary of the narrative that AI-boosted hackers were overwhelming defenders”, because the number of severe incidents was level. Sophos and Huntress both said October was flat on a year earlier.<sup class="ref"><a href="#src-18" aria-label="Source 18">18</a></sup> Other cautions from November:</p>
+  <ul>
+    <li>A Proofpoint researcher called the idea that AI is transforming attacks “marketing nonsense, the data just doesn't back up this assertion”.<sup class="ref"><a href="#src-118" aria-label="Source 118">118</a></sup></li>
+    <li>Recorded Future could confirm only 103 AI-linked incidents in the year to July 2026, though that window closes before the autumn wave.<sup class="ref"><a href="#src-119" aria-label="Source 119">119</a></sup></li>
+    <li>SpyCloud said autonomous attacks “have not yet shown up” in the stolen data it recovers, and Fortinet doubts a fully autonomous attack can yet “operate reliably in unfamiliar environments”.<sup class="ref"><a href="#src-120" aria-label="Source 120">120</a>,<a href="#src-121" aria-label="Source 121">121</a></sup></li>
+    <li>Wiz warned that activity labelled with one tool's name “comes from multiple unrelated operators”, and that some October incidents have not been shown to involve AI agents at all.<sup class="ref"><a href="#src-97" aria-label="Source 97">97</a></sup></li>
+    <li>The largest loss of the period, at Binance, began with a fake job interview, not an AI attack tool.<sup class="ref"><a href="#src-122" aria-label="Source 122">122</a></sup></li>
+    <li>US officials said the large technology outages of the autumn came from rushed patching, with “no evidence that malicious cyberattacks had anything to do with” them.<sup class="ref"><a href="#src-123" aria-label="Source 123">123</a></sup></li>
+  </ul>
+  <p>The fair reading is that volume and speed have clearly risen, that AI tools are a confirmed part of the cause, and that nobody has measured what share.</p>
+
+  <h3>Is defence keeping up?</h3>
+  <p>The firms' own evidence is mixed. On the encouraging side, today's AI attack tools are loud. Palo Alto's team said “every attack that we observed triggered alerts”, and the British agency calls the tools “noisy”, trading stealth for speed.<sup class="ref"><a href="#src-19" aria-label="Source 19">19</a>,<a href="#src-99" aria-label="Source 99">99</a></sup> Decoys work: Microsoft recommends “honeypots, decoys, tarpits, and fake wins”.<sup class="ref"><a href="#src-100" aria-label="Source 100">100</a></sup> The share of security teams using AI agents doubled from 36% in May to 74%, though only 30% let them act with much independence.<sup class="ref"><a href="#src-124" aria-label="Source 124">124</a></sup></p>
+  <p>On the other side, finding flaws has outrun fixing them. One analysis of Anthropic's programme for finding flaws in open-source software counted 37,966 claimed finds and 217 fixes.<sup class="ref"><a href="#src-125" aria-label="Source 125">125</a></sup> Median recovery from ransomware is 20 days.<sup class="ref"><a href="#src-108" aria-label="Source 108">108</a></sup> And both Google and the British agency expect the noise to fade as the tools mature.<sup class="ref"><a href="#src-101" aria-label="Source 101">101</a>,<a href="#src-99" aria-label="Source 99">99</a></sup></p>
+
+  <div class="tablewrap"><table>
+    <thead><tr><th>Date</th><th>Who</th><th>What they said</th></tr></thead>
+    <tbody>
+      <tr><td>30 Nov</td><td>Reuters survey of 16 firms</td><td>Most saw October breaches up 30% to 100%; some responders turned victims away; three saw no rise in serious cases.<sup class="ref"><a href="#src-18" aria-label="Source 18">18</a></sup></td></tr>
+      <tr><td>30 Nov</td><td>CloudSEK</td><td>Two findings: 50,000 credentials taken from 400 organisations in ten days; Android malware imitating 182 banks that records face-check video.<sup class="ref"><a href="#src-20" aria-label="Source 20">20</a>,<a href="#src-112" aria-label="Source 112">112</a></sup></td></tr>
+      <tr><td>29 Nov</td><td>Microsoft</td><td>A Cambodia-based criminal group is using the main AI attack tool against financial firms in Southeast Asia.<sup class="ref"><a href="#src-110" aria-label="Source 110">110</a></sup></td></tr>
+      <tr><td>29 Nov</td><td>Cryptographers</td><td>A 21-member review group formed to assess claimed breaks in encryption. No break is confirmed.<sup class="ref"><a href="#src-116" aria-label="Source 116">116</a></sup></td></tr>
+      <tr><td>27 Nov</td><td>Switzerland's cyber office</td><td>Five AI-assisted attacks, four successful, two of them on critical-infrastructure operators; no major disruption. Patch internet-facing systems within 24 hours.<sup class="ref"><a href="#src-126" aria-label="Source 126">126</a></sup></td></tr>
+      <tr><td>25 Nov</td><td>Microsoft</td><td>Six named groups use the tool; first look to privileged access “in a matter of minutes”.<sup class="ref"><a href="#src-100" aria-label="Source 100">100</a></sup></td></tr>
+      <tr><td>25 Nov</td><td>Palo Alto Unit 42</td><td>Agent commands 1.4 seconds apart against a human's 24; response “must drop to minutes”.<sup class="ref"><a href="#src-19" aria-label="Source 19">19</a></sup></td></tr>
+      <tr><td>25 Nov</td><td>NCC Group</td><td>1,049 ransomware claims in October, up 23% on the month.<sup class="ref"><a href="#src-98" aria-label="Source 98">98</a></sup></td></tr>
+      <tr><td>25 Nov</td><td>GreyNoise</td><td>24 firewall-management servers breached at 22 organisations; certificate-authority files taken. AI use is suspected, not proven.<sup class="ref"><a href="#src-21" aria-label="Source 21">21</a></sup></td></tr>
+      <tr><td>24 Nov</td><td>UK National Cyber Security Centre</td><td>“Marked rise” since September; nothing novel in the weaknesses; discovery to exploitation “in minutes”.<sup class="ref"><a href="#src-99" aria-label="Source 99">99</a></sup></td></tr>
+      <tr><td>24 Nov</td><td>UK Financial Conduct Authority</td><td>Issued guidance to financial firms on the risks of AI agents.<sup class="ref"><a href="#src-127" aria-label="Source 127">127</a></sup></td></tr>
+      <tr><td>23 Nov</td><td>Wiz</td><td>“Explosive growth in successful agentic attacks”; requests for help tripled; twenty more vendor incidents in three weeks.<sup class="ref"><a href="#src-97" aria-label="Source 97">97</a></sup></td></tr>
+      <tr><td>20 Nov</td><td>Arctic Wolf</td><td>Busiest month on record: cases up 78%, network intrusions up 96%.<sup class="ref"><a href="#src-96" aria-label="Source 96">96</a></sup></td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>What they expect next</h3>
+  <p>Predictions for 2027 published this month lean one way. Google's threat team, as reported, expects “sophisticated, fully autonomous agentic attacks to emerge in the next three to six months”.<sup class="ref"><a href="#src-128" aria-label="Source 128">128</a></sup> Symantec's researcher says the average time from a flaw being disclosed to its being exploited fell from a week in 2025 to a day in 2026 and estimates one minute in 2027, concluding that firms “can't patch their way out of AI”.<sup class="ref"><a href="#src-129" aria-label="Source 129">129</a></sup> Britain's cyber chief says AI-powered malware is “highly likely” to be used against the country's critical infrastructure by 2028.<sup class="ref"><a href="#src-130" aria-label="Source 130">130</a></sup> The cautious voices, Fortinet and SpyCloud, expect ordinary attacks running faster to do most of the damage.<sup class="ref"><a href="#src-121" aria-label="Source 121">121</a>,<a href="#src-120" aria-label="Source 120">120</a></sup></p>
+  <p>For Trinidad and Tobago the practical message of the week is the British agency's closing question: “If you were to assume everything you have connected to the internet is vulnerable, how would this change your approach to security?”<sup class="ref"><a href="#src-99" aria-label="Source 99">99</a></sup></p>
+</section>
+
+<section id="do">
+  <p class="eyebrow">07 · Actions</p>
+  <h2>What to do</h2>
+  <p class="lede">None of this needs a breakthrough or a large budget. Most of it is knowing what you have and writing the right sentence into contracts before they are signed. The actions are ordered by how soon they pay off.</p>
+
+  <ol class="actions">
+    <li><h4>Find and retire the old locks now</h4><p>The Central Bank should ask every licensee and payment operator to confirm within 90 days that no 1,024-bit RSA key and no retired protocol version remains in service on anything that faces the internet or carries payment instructions, and to give a date for the rest. This is the only risk in this report that is live today.<sup class="ref"><a href="#src-6" aria-label="Source 6">6</a>,<a href="#src-10" aria-label="Source 10">10</a>,<a href="#src-68" aria-label="Source 68">68</a></sup></p></li>
+    <li><h4>Require a cryptographic inventory</h4><p>Every licensee and operator should hold a list of the algorithms, key lengths, certificates, expiry dates, security modules and suppliers it depends on. Singapore, Canada and Switzerland all start here.<sup class="ref"><a href="#src-12" aria-label="Source 12">12</a>,<a href="#src-74" aria-label="Source 74">74</a></sup> Ask safe-tt, Infolink and the two systemically important banks for theirs by 31 March 2027 and everyone else by 30 September 2027.</p></li>
+    <li><h4>Manage certificates as a payment-system risk</h4><p>Automated expiry monitoring and renewal for every operator, reported to the Central Bank. One expired certificate cost the Eastern Caribbean eight weeks.<sup class="ref"><a href="#src-41" aria-label="Source 41">41</a></sup> One stolen certificate authority lets an attacker be trusted as anyone.<sup class="ref"><a href="#src-21" aria-label="Source 21">21</a></sup></p></li>
+    <li><h4>Write the requirement into every contract still open</h4><p>The instant-payment system, the national electronic identity, the government data centre, the new passport system and the government accounting system are all being bought or built now.<sup class="ref"><a href="#src-22" aria-label="Source 22">22</a>,<a href="#src-131" aria-label="Source 131">131</a></sup> Each contract should require support for the published post-quantum standards, or a costed upgrade path, and the ability to swap algorithms without replacing the system. This is the cheapest action on the list and it expires when the contracts are signed.</p></li>
+    <li><h4>Ask the suppliers for their dates and publish the answers</h4><p>Swift, the card schemes, the clearing-house software supplier, the settlement system's supplier, the core-banking vendors and the makers of the security modules. The country's timetable is the slowest of these.<sup class="ref"><a href="#src-72" aria-label="Source 72">72</a></sup> Ask jointly with the other central banks in the regional payment project, which share suppliers.<sup class="ref"><a href="#src-22" aria-label="Source 22">22</a></sup></p></li>
+    <li><h4>Set a national timetable</h4><p>Borrow one: a plan from every institution by the end of 2027, the settlement and retail systems moved by 2030 to 2031, everything by 2035.<sup class="ref"><a href="#src-12" aria-label="Source 12">12</a>,<a href="#src-73" aria-label="Source 73">73</a>,<a href="#src-11" aria-label="Source 11">11</a></sup> A date that slips is more useful than no date.</p></li>
+    <li><h4>Close the gaps the authorities have already named</h4><p>Put the government securities system under formal oversight. Publish the assessments of the payment systems against international standards, the result of the 2026 failover test, and yearly availability and incident figures. Sign a service agreement for the file platform. Pass the payments law.<sup class="ref"><a href="#src-16" aria-label="Source 16">16</a>,<a href="#src-1" aria-label="Source 1">1</a>,<a href="#src-15" aria-label="Source 15">15</a></sup></p></li>
+    <li><h4>Protect the keys, because that is what is being stolen this month</h4><p>Login methods that cannot be phished for staff and administrators, and a date for moving customers off text-message codes. Secrets kept out of code and in managed stores. Decoy keys and systems, which caught an intruder in 64 seconds in one case this month. Internet-facing systems patched within 24 hours, as Switzerland now advises.<sup class="ref"><a href="#src-99" aria-label="Source 99">99</a>,<a href="#src-100" aria-label="Source 100">100</a>,<a href="#src-103" aria-label="Source 103">103</a>,<a href="#src-126" aria-label="Source 126">126</a></sup></p></li>
+  </ol>
+
+  <div class="aside">
+    <h4>What this would cost</h4>
+    <p>This report has no local cost figures. The first three actions are staff time and a circular. The fourth is drafting. The expensive part, replacing equipment that cannot be upgraded, cannot be estimated until the inventory exists, which is the argument for starting with it. Citi's comparison is that the global bill may exceed the year-2000 fix, which cost US$300 to 600 billion at the time.<sup class="ref"><a href="#src-78" aria-label="Source 78">78</a></sup></p>
+  </div>
+</section>
+
+<section id="method">
+  <p class="eyebrow">08 · Method</p>
+  <h2>Sources, method and limits</h2>
+  <p>This report uses published documents only, read on 30 November 2026. Three research passes were run by AI research agents under the author's direction: one on cryptography and quantum computing, one on statements by defence firms, one on Trinidad and Tobago's financial infrastructure. The author then checked the most consequential claims against their original pages. No system was scanned, probed or tested at any point.</p>
+  <p><strong>What rests on secondary sources.</strong> Several official documents could not be opened directly because the sites refused automated access. Where that happened the report cites the summary it did read and says so in the source list. This applies to Switzerland's and the card-standards body's papers, the securities regulators' report, the detailed performance figures from the BIS settlement test, Europol's findings and parts of the US standards guidance, all read through a specialist site, PostQuantum.com, which is run by a consultant who sells advice in this field. The Reuters survey was read on a syndicating site. IMF documents were read through a text rendering, so IMF findings are paraphrased here and not quoted.</p>
+  <p><strong>What is rumour.</strong> The suggestion that AI laboratories hold undisclosed code-breaking results rests on one academic's blog and press reports of the same. It is presented as a rumour. The reported machine-checked proofs of open mathematical problems were not examined for this report.</p>
+  <p><strong>What is vendor-supplied.</strong> The lowest quantum estimates come from companies building the hardware. Incident statistics come from firms that sell incident response. Both have an interest in the numbers.</p>
+  <p><strong>What could not be found.</strong> The current supplier of safe-tt; any published assessment of the payment systems against international standards; any availability or incident figures for the core systems; the Auditor General's IT-audit findings; where backup sites are and how they are tested; the banks' core software; and any Trinidad and Tobago statement on post-quantum cryptography. Absence from the public record is not proof of absence in practice. Institutions may be doing work they have not published.</p>
+  <p><strong>Conflicts in the sources.</strong> A vendor's blog describes the state payments company as running a live instant-payment system; the Central Bank's November stability report says the system is still being implemented, and this report follows the Central Bank. The IMF's 2026 report gives a much larger figure for financial-system assets than the Central Bank does; this report uses the Central Bank's. The count of exposed Bitcoin ranges from 25% to 34% by source.</p>
+
+  <div class="tablewrap"><table>
+    <thead><tr><th>Calculation</th><th>How it was done</th></tr></thead>
+    <tbody>
+      <tr><td>Settlement as a multiple of GDP</td><td>TT$450 billion settled in safe-tt (fiscal 2024/25) ÷ GDP of about TT$174 to 181 billion = 2.5 to 2.6. GDP is implied by the Central Bank's statement that TT$378.7 billion of financial assets is 217.1% of GDP.</td></tr>
+      <tr><td>Fall in the RSA-2048 estimate</td><td>20,000,000 qubits (2019) ÷ 22,593 (October 2026) = 885, rounded to 900. The two figures assume different kinds of qubit.</td></tr>
+      <tr><td>Factoring records</td><td>829 bits (February 2020); 862 bits (3 September 2026); 896 bits (19 September 2026); 895 bits (12 November 2026). Three numbers factored in 70 days.</td></tr>
+      <tr><td>Reported changes at response firms</td><td>“Threefold” plotted as +200%, “fivefold” as +400%, “more than double” as +100%. Baselines differ by firm.</td></tr>
+      <tr><td>Signature size</td><td>2,420 bytes (ML-DSA-44) ÷ 64 bytes (elliptic-curve signature) = 38.</td></tr>
+      <tr><td>Signature checking time</td><td>209.9 milliseconds ÷ 28.1 milliseconds = 7.5, from the BIS test as reported.</td></tr>
+      <tr><td>Scorecard</td><td>Sum of ten ratings = 16.5; ÷ 10 = 1.65, shown as 1.7.</td></tr>
+      <tr><td>Scenario odds</td><td>The author's judgment. Reference points: a 28% to 49% chance of a machine that breaks RSA-2048 within ten years (specialist survey); “most likely 2032” for elliptic curves (one analyst house); about one in six by 2035 (one academic model).</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Sources</h3>
+  <ol class="sources">
+<li id="src-1"><span class="n">1</span>Central Bank of Trinidad and Tobago, Annual Report 2025. <a href="https://papers.ttparliament.org/wp-content/uploads/2026/04/CBTT-Annual-Report-2025.pdf">papers.ttparliament.org</a></li>
+<li id="src-2"><span class="n">2</span>Central Bank of Trinidad and Tobago, List of Approved E-Money Issuers, Payment Service Providers and Payment System Operators as at 7 November 2025. <a href="https://www.central-bank.org.tt/cbtt_storage/2025/12/list-of-approved-psps-emis-and-psos-as-at-07nov-2025-december-2025.pdf">central-bank.org.tt</a></li>
+<li id="src-3"><span class="n">3</span>The Quantum Insider, guest post, “The Encryption Upgrade Needs a Backup Plan”, 27 November 2026. <a href="https://thequantuminsider.com/2026/11/27/encryption-upgrade-needs-backup-plan/">thequantuminsider.com</a></li>
+<li id="src-4"><span class="n">4</span>Gidney, C. (Google Quantum AI), “How to factor 2048 bit RSA integers with less than a million noisy qubits”, arXiv:2505.15917, 21 May 2025. <a href="https://arxiv.org/abs/2505.15917">arxiv.org</a></li>
+<li id="src-5"><span class="n">5</span>Alice &amp; Bob, “Shor&#x27;s algorithm compiled on cat qubits: 22 593 qubits for RSA-2048 in 3.14 days”, IACR ePrint 2026/2665, 29 October 2026. <a href="https://eprint.iacr.org/2026/2665">eprint.iacr.org</a></li>
+<li id="src-6"><span class="n">6</span>Lu, E. (Cognition), “Factoring RSA-260”, 3 September 2026. <a href="https://cognition.com/blog/factoring-rsa-260">cognition.com</a></li>
+<li id="src-7"><span class="n">7</span>PostQuantum.com, “RSA-896 factored with Claude on GPUs”, September 2026; and its survey of post-quantum readiness in payments. <a href="https://postquantum.com/security-pqc/rsa-896-factored-claude-gpus/">postquantum.com</a></li>
+<li id="src-8"><span class="n">8</span>Wikipedia, “RSA Factoring Challenge”, table of factored numbers, read 30 November 2026. <a href="https://en.wikipedia.org/wiki/RSA_Factoring_Challenge">en.wikipedia.org</a></li>
+<li id="src-9"><span class="n">9</span>Anthropic Frontier Red Team, “Discovering cryptographic weaknesses”, 28 July 2026. <a href="https://www.anthropic.com/research/discovering-cryptographic-weaknesses">anthropic.com</a></li>
+<li id="src-10"><span class="n">10</span>Shea, Haller, Suhl, Heninger and Thomé, “Forging 1024-bit RSA signatures in nearly SNFS time”, IACR ePrint 2026/2131, September 2026. <a href="https://eprint.iacr.org/2026/2131">eprint.iacr.org</a></li>
+<li id="src-11"><span class="n">11</span>NIST IR 8547, “Transition to Post-Quantum Cryptography Standards”, final, 27 October 2026; detail (as summarised by PostQuantum.com). <a href="https://csrc.nist.gov/pubs/ir/8547/final">csrc.nist.gov</a></li>
+<li id="src-12"><span class="n">12</span>Monetary Authority of Singapore, Consultation Paper P019-2026, “Quantum-Safe Migration Guidance and Timelines for the Financial Sector”, November 2026. <a href="https://www.mas.gov.sg/-/media/mas-media-library/publications/consultations/trpd/2026/p019-2026-november-2026-consultation-paper-on-quantumsafe-migration-guidance-and-timelines-for-the-f.pdf">mas.gov.sg</a></li>
+<li id="src-13"><span class="n">13</span>Central Bank of Trinidad and Tobago, Cybersecurity Best Practices Guideline, 15 September 2023 (keyword counts by this report&#x27;s research). <a href="https://www.central-bank.org.tt/cbtt_storage/pdf/cybersecurity-best-practices-guideline-09132023.pdf">central-bank.org.tt</a></li>
+<li id="src-14"><span class="n">14</span>International Monetary Fund, Trinidad and Tobago: Technical Assistance Report, “Strengthening Cybersecurity in Financial Institutions”, May 2023 (read in the IMF&#x27;s text rendering). <a href="https://www.imf.org/en/publications/cr/issues/2023/05/08/trinidad-and-tobago-technical-assistance-report-strengthening-cybersecurity-in-financial-533191">imf.org</a></li>
+<li id="src-15"><span class="n">15</span>Auditor General of Trinidad and Tobago, Special Report on the Public Accounts for the Financial Year 2023, September 2024. <a href="https://auditorgeneral.gov.tt/sites/default/files/AGD%20Special%20Report%202024.pdf">auditorgeneral.gov.tt</a></li>
+<li id="src-16"><span class="n">16</span>Central Bank of Trinidad and Tobago, Policy Proposals for the Draft Payment Systems and Services Bill, revised May 2024, republished March 2026. <a href="https://www.central-bank.org.tt/cbtt_storage/2026/03/revised-ppd-for-the-draft-payment-systems-and-services-bill-march-2026.pdf">central-bank.org.tt</a></li>
+<li id="src-17"><span class="n">17</span>Trinidad Express, “TSTT goes after $12 million”, 18 November 2026. <a href="https://trinidadexpress.com/news/local/tstt-goes-after-12-million/article_35931c55-f2fd-495e-835c-3f304d40b495.html">trinidadexpress.com</a></li>
+<li id="src-18"><span class="n">18</span>Reuters, “Overwhelmed Cyber Firms Turn Away Hack Victims as AI-Powered Attacks Surge”, 30 November 2026 (read on Insurance Journal). <a href="https://www.insurancejournal.com/news/international/2026/11/30/893893.htm">insurancejournal.com</a></li>
+<li id="src-19"><span class="n">19</span>Palo Alto Networks Unit 42, “The AI Threat Horizon”, 25 November 2026. <a href="https://unit42.paloaltonetworks.com/ai-threat-horizon/">unit42.paloaltonetworks.com</a></li>
+<li id="src-20"><span class="n">20</span>BleepingComputer, “AI-powered React2Keys campaign steals secrets from 400 organizations” (CloudSEK), 30 November 2026. <a href="https://www.bleepingcomputer.com/news/security/ai-powered-react2keys-campaign-steals-secrets-from-400-organizations/">bleepingcomputer.com</a></li>
+<li id="src-21"><span class="n">21</span>The Hacker News, “Hackers Compromise 24 Check Point Management Servers in Suspected AI-Driven Attack Campaign” (GreyNoise), 25 November 2026. <a href="https://thehackernews.com/2026/11/hackers-compromise-24-check-point.html">thehackernews.com</a></li>
+<li id="src-22"><span class="n">22</span>Central Bank of Trinidad and Tobago, Financial Stability Report 2025, November 2026. <a href="https://www.central-bank.org.tt/wp-content/uploads/2026/11/financial-stability-report-2025-november-11-2026.pdf">central-bank.org.tt</a></li>
+<li id="src-23"><span class="n">23</span>Infolink Services Limited, “About Us”, read 30 November 2026. <a href="https://infolink.co.tt/about-us/">infolink.co.tt</a></li>
+<li id="src-24"><span class="n">24</span>TechNewsTT / Newsday, “InfoLink prepares for its next three decades”, November 2025. <a href="https://technewstt.com/infolink-the-next-three-decades/">technewstt.com</a></li>
+<li id="src-25"><span class="n">25</span>ATM Marketplace, “Infolink implements ATM switch in Caribbean”, 28 November 2006. <a href="https://www.atmmarketplace.com/news/infolink-implements-atm-switch-in-caribbean/">atmmarketplace.com</a></li>
+<li id="src-26"><span class="n">26</span>Percival Software, client list, read 30 November 2026. <a href="https://www.percival.co.uk/?p=67">percival.co.uk</a></li>
+<li id="src-27"><span class="n">27</span>Auditor General of Trinidad and Tobago, Report on the Public Accounts 2025, laid 24 April 2026. <a href="https://papers.ttparliament.org/wp-content/uploads/2026/04/Auditor-Generals-Report-2025-including-Volumes.pdf">papers.ttparliament.org</a></li>
+<li id="src-28"><span class="n">28</span>The Record, “Trinidad and Tobago government agency hit with post-Christmas cyberattack”, 27 December 2023. <a href="https://therecord.media/trinidad-and-tobago-government-agency-hit-with-post-christmas-cyberattack">therecord.media</a></li>
+<li id="src-29"><span class="n">29</span>Trinidad Guardian, “Bus tickets, pension payments set to go digital”, April 2026. <a href="https://guardian.co.tt/business/bus-tickets-pension-payments-set-to-go-digital-6.2.2570300.47a76b449a">guardian.co.tt</a></li>
+<li id="src-30"><span class="n">30</span>Central Bank of Trinidad and Tobago, news release on the 100th Payments System Council meeting, 3 December 2025. <a href="https://www.central-bank.org.tt/cbtt_storage/2025/12/Latest-News-Central-Bank-Hosts-100th-Payments-System-Council-Meeting.pdf">central-bank.org.tt</a></li>
+<li id="src-31"><span class="n">31</span>Bank for International Settlements, BIS Papers No 158, “Quantum-readiness for the financial system: a roadmap”, 7 July 2025. <a href="https://www.bis.org/publ/bppdf/bispap158.htm">bis.org</a></li>
+<li id="src-32"><span class="n">32</span>Cloudflare, commentary on the US post-quantum executive order, June 2026. <a href="https://blog.cloudflare.com/post-quantum-eo-2026">blog.cloudflare.com</a></li>
+<li id="src-33"><span class="n">33</span>EMVCo, “Quantum computing and EMV chip: what&#x27;s the threat?”, 3 June 2025. <a href="https://www.emvco.com/knowledge-hub/quantum-computing-and-emv-chip-whats-the-threat/">emvco.com</a></li>
+<li id="src-34"><span class="n">34</span>EMVCo, “Update on Quantum Computing and EMV Chip Cryptography”, 24 August 2026 (as summarised by PostQuantum.com). <a href="https://postquantum.com/security-pqc/emvco-quantum-position-paper/">postquantum.com</a></li>
+<li id="src-35"><span class="n">35</span>BIS Innovation Hub, Project Leap phase 2 report, 11 December 2025; performance figures as read by PostQuantum.com. <a href="https://www.bis.org/publ/othp107.htm">bis.org</a></li>
+<li id="src-36"><span class="n">36</span>BDO, summary of Swift&#x27;s Customer Security Programme v2026. <a href="https://www.bdo.be/en-gb/insights/articles/2026/swift-customer-security-programme-v2026">bdo.be</a></li>
+<li id="src-37"><span class="n">37</span>Biometric Update, “Trinidad and Tobago launches digital credentials platform in DPI push”, 27 April 2026. <a href="https://www.biometricupdate.com/202604/trinidad-and-tobago-launches-digital-credentials-platform-in-dpi-push">biometricupdate.com</a></li>
+<li id="src-38"><span class="n">38</span>Republic Bank, RepublicOnline upgrade FAQ, read 30 November 2026. <a href="https://republiconline.republictt.com/ib-upgrade">republiconline.republictt.com</a></li>
+<li id="src-39"><span class="n">39</span>Central Bank of Trinidad and Tobago, “Improving the Payment System in Trinidad and Tobago”, presentation, 2021. <a href="https://www.central-bank.org.tt/cbtt_storage/pdf/improving-payment-system-trinidad-tobago-presentation.pdf">central-bank.org.tt</a></li>
+<li id="src-40"><span class="n">40</span>Eastern Caribbean Central Bank, “Region-wide service interruption of DCash platform”, 14 January 2022. <a href="https://www.eccb-centralbank.org/news/region-wide-service-interruption-of-dcash-platform">eccb-centralbank.org</a></li>
+<li id="src-41"><span class="n">41</span>The Voice (St Lucia), “DCash service to resume next week”, 5 March 2022. <a href="https://thevoiceslu.com/2022/03/dcash-service-to-resume-next-week/">thevoiceslu.com</a></li>
+<li id="src-42"><span class="n">42</span>Global Finance, “Caribbean Central Banks Ditch CBDCs for Fast Payment Systems”, 1 October 2026. <a href="https://gfmag.com/banking/caribbean-central-banks-cbdc-fast-payment-systems/">gfmag.com</a></li>
+<li id="src-43"><span class="n">43</span>Interesting Engineering, “Google DeepMind agents expose older encryption flaws”, 6 November 2026. <a href="https://interestingengineering.com/ai-robotics/google-deepmind-agents-expose-older-encryption-flaws">interestingengineering.com</a></li>
+<li id="src-44"><span class="n">44</span>Iceberg Quantum, “The Pinnacle Architecture”, arXiv:2602.11457, 12 February 2026. <a href="https://arxiv.org/abs/2602.11457">arxiv.org</a></li>
+<li id="src-45"><span class="n">45</span>Google Research, “Safeguarding cryptocurrency by disclosing quantum vulnerabilities responsibly”, 31 March 2026. <a href="https://research.google/blog/safeguarding-cryptocurrency-by-disclosing-quantum-vulnerabilities-responsibly/">research.google</a></li>
+<li id="src-46"><span class="n">46</span>Caltech and Oratomic, “Shor&#x27;s algorithm is possible with as few as 10,000 reconfigurable atomic qubits”, arXiv:2603.28627, 30 March 2026. <a href="https://arxiv.org/abs/2603.28627">arxiv.org</a></li>
+<li id="src-47"><span class="n">47</span>PostQuantum.com, note on Iceberg Quantum&#x27;s “Pinnacle 1.2” update of 22 October 2026. <a href="https://postquantum.com/quantum-research/pinnacle-architecture-break-rsa-2048-critical/">postquantum.com</a></li>
+<li id="src-48"><span class="n">48</span>The Quantum Insider, “Q-Day Just Got Closer: Three Papers in Three Months Are Rewriting the Quantum Threat Timeline”, 31 March 2026. <a href="https://thequantuminsider.com/2026/03/31/q-day-just-got-closer-three-papers-in-three-months-are-rewriting-the-quantum-threat-timeline/">thequantuminsider.com</a></li>
+<li id="src-49"><span class="n">49</span>Decrypt, “Bitcoin quantum threat: IBM claims ‘trusted quantum advantage’”, 30 July 2026. <a href="https://decrypt.co/374753/bitcoin-quantum-threat-ibm-claims-trusted-quantum-advantage">decrypt.co</a></li>
+<li id="src-50"><span class="n">50</span>Quantinuum, press release on Helios logical error rates, 19 October 2026 (via The Quantum Insider). <a href="https://thequantuminsider.com/2026/10/19/quantinuum-reports-a-10x-reduction-in-logical-error-rate-on-helios/">thequantuminsider.com</a></li>
+<li id="src-51"><span class="n">51</span>Google, post-quantum cryptography migration timeline, 25 March 2026. <a href="https://blog.google/innovation-and-ai/technology/safety-security/cryptography-migration-timeline/">blog.google</a></li>
+<li id="src-52"><span class="n">52</span>Cloudflare, “Post-quantum roadmap”, 7 April 2026. <a href="https://blog.cloudflare.com/post-quantum-roadmap">blog.cloudflare.com</a></li>
+<li id="src-53"><span class="n">53</span>Microsoft Security, “Microsoft advances quantum-safe security as the risk timeline shifts”, 30 June 2026. <a href="https://www.microsoft.com/en-us/security/blog/2026/06/30/microsoft-advances-quantum-safe-security-as-the-risk-timeline-shifts">microsoft.com</a></li>
+<li id="src-54"><span class="n">54</span>Global Risk Institute and evolutionQ, “Quantum Threat Timeline Report 2025”, published 9 March 2026; detail via PostQuantum.com, 5 April 2026. <a href="https://globalriskinstitute.org/publication/quantum-threat-timeline-report-2025b/">globalriskinstitute.org</a></li>
+<li id="src-55"><span class="n">55</span>Global Quantum Intelligence, “Q-Day: accelerated timeline across wider attack surface”, Quantum Computing Report, 25 April 2026. <a href="https://quantumcomputingreport.com/q-day-accelerated-timeline-across-wider-attack-surface-executive-summary/">quantumcomputingreport.com</a></li>
+<li id="src-56"><span class="n">56</span>Gershteyn and Alber, “Quantum Horizon”, arXiv:2606.14484, 12 June 2026 (preprint). <a href="https://arxiv.org/abs/2606.14484">arxiv.org</a></li>
+<li id="src-57"><span class="n">57</span>HSBC, “Increasing focus on quantum timelines demands a disciplined response”, 27 August 2026. <a href="https://www.hsbc.com/news-and-views/views/hsbc-views/increasing-focus-on-quantum-timelines-demands-a-disciplined-response">hsbc.com</a></li>
+<li id="src-58"><span class="n">58</span>SecurityWeek, “OpenSSL Patches High-Severity Vulnerability Found With AI”, 9 June 2026. <a href="https://www.securityweek.com/openssl-patches-high-severity-vulnerability-found-with-ai/">securityweek.com</a></li>
+<li id="src-59"><span class="n">59</span>Banco de España, Financial Stability Report, Spring 2026, Box 5.3. <a href="https://www.bde.es/f/webbe/Secciones/Publicaciones/InformesBoletinesRevistas/InformesEstabilidadFinancera/26/FSR_2026_1_Box5_3.pdf">bde.es</a></li>
+<li id="src-60"><span class="n">60</span>Aaronson, S., Shtetl-Optimized blog, posts of 25 and 27 November 2026. <a href="https://scottaaronson.blog/">scottaaronson.blog</a></li>
+<li id="src-61"><span class="n">61</span>Defense One, “Add post-AI encryption to your to-do list”, 21 October 2026. <a href="https://www.defenseone.com/technology/2026/10/add-post-ai-encryption-your-do-list/416722/">defenseone.com</a></li>
+<li id="src-62"><span class="n">62</span>The Quantum Insider, report on the Ethereum Foundation&#x27;s move to hash-based signatures, 27 November 2026. <a href="https://thequantuminsider.com/2026/11/27/ethereum-shift-hash-based-signatures-post-quantum-security/">thequantuminsider.com</a></li>
+<li id="src-63"><span class="n">63</span>NIST, Post-Quantum Cryptography project page (FIPS 203, 204 and 205 published 13 August 2024; HQC selected 11 March 2025). <a href="https://csrc.nist.gov/projects/post-quantum-cryptography">csrc.nist.gov</a></li>
+<li id="src-64"><span class="n">64</span>IOSCO, “Implications of Quantum Computing on Financial Markets”, 19 November 2026 (as reported by The Quantum Insider). <a href="https://thequantuminsider.com/2026/11/19/securities-regulators-warn-that-slow-progress-on-quantum-security-is-a-mistake/">thequantuminsider.com</a></li>
+<li id="src-65"><span class="n">65</span>Oliver Wyman, “Quantum readiness is a financial-system risk”, November 2026 (reports the Hong Kong Monetary Authority&#x27;s Quantum Preparedness Index). <a href="https://www.oliverwyman.com/our-expertise/insights/2026/nov/quantum-readiness-financial-system-risk.html">oliverwyman.com</a></li>
+<li id="src-66"><span class="n">66</span>The White House, Executive Order 14412, “Securing the Nation Against Advanced Cryptographic Attacks”, 22 June 2026. <a href="https://www.whitehouse.gov/presidential-actions/2026/06/securing-the-nation-against-advanced-cryptographic-attacks/">whitehouse.gov</a></li>
+<li id="src-67"><span class="n">67</span>European Commission, post-quantum cryptography policy page, read 30 November 2026. <a href="https://digital-strategy.ec.europa.eu/en/policies/post-quantum-cryptography">digital-strategy.ec.europa.eu</a></li>
+<li id="src-68"><span class="n">68</span>Europol, “Harvest Now, Decrypt Later”, 7 October 2026 (as summarised by PostQuantum.com). <a href="https://postquantum.com/security-pqc/europol-quantum-reports-crypto-hndl/">postquantum.com</a></li>
+<li id="src-69"><span class="n">69</span>F5 Labs, “2026 State of PQC on the Web”, 22 September 2026. <a href="https://www.f5.com/labs/articles/2026-state-of-pqc-on-the-web">f5.com</a></li>
+<li id="src-70"><span class="n">70</span>F5 Labs, “The 2025 State of Post-Quantum Cryptography (PQC) on the Web”, 26 June 2025. <a href="https://www.f5.com/labs/articles/the-state-of-pqc-on-the-web">f5.com</a></li>
+<li id="src-71"><span class="n">71</span>UK National Cyber Security Centre, “Timelines for migration to post-quantum cryptography”, March 2025 (2026 copy). <a href="https://www.ncsc.gov.uk/sites/default/files/2026-08/Timelines-for-migration-to-post-quantum-cryptography.pdf">ncsc.gov.uk</a></li>
+<li id="src-72"><span class="n">72</span>PostQuantum.com, “PQC timeline compression”, 24 May 2026, updated 10 October 2026. <a href="https://postquantum.com/post-quantum/pqc-timeline-compression/">postquantum.com</a></li>
+<li id="src-73"><span class="n">73</span>G7 Cyber Expert Group, “Advancing a Coordinated Roadmap for the Transition to Post-Quantum Cryptography in the Financial Sector”, January 2026. <a href="https://home.treasury.gov/system/files/136/G7-CEG-Quantum-Roadmap.pdf">home.treasury.gov</a></li>
+<li id="src-74"><span class="n">74</span>FINMA (Switzerland), Guidance 05/2026, 9 July 2026 (as summarised by PostQuantum.com). <a href="https://postquantum.com/security-pqc/finma-quantum-guidance/">postquantum.com</a></li>
+<li id="src-75"><span class="n">75</span>BankInfoSecurity, “Treasury Launches Quantum Task Force for Financial Sector”, August 2026. <a href="https://www.bankinfosecurity.com/treasury-launches-quantum-task-force-for-financial-sector-a-32689">bankinfosecurity.com</a></li>
+<li id="src-76"><span class="n">76</span>PostQuantum.com, “Payments and post-quantum cryptography”, 2026. <a href="https://postquantum.com/post-quantum/payments-quantum-pqc/">postquantum.com</a></li>
+<li id="src-77"><span class="n">77</span>Hudson Institute, “Prosperity at Risk: The Quantum Computer Threat to the US Financial System”, April 2023. <a href="https://www.hudson.org/prosperity-risk-quantum-computer-threat-us-financial-system">hudson.org</a></li>
+<li id="src-78"><span class="n">78</span>Citi Institute, “Quantum Threat: The Trillion-Dollar Security Race Is On”, January 2026. <a href="https://www.citigroup.com/rcs/citigpa/storage/public/Citi_Institute_Quantum_Threat.pdf">citigroup.com</a></li>
+<li id="src-79"><span class="n">79</span>Decrypt, “New Bitcoin Proposal Would Freeze Coins to Counter Quantum Threat”, 15 April 2026. <a href="https://decrypt.co/364450/new-bitcoin-proposal-would-freeze-coins-to-counter-quantum-threat">decrypt.co</a></li>
+<li id="src-80"><span class="n">80</span>Decrypt, report on the European supervisory authorities&#x27; autumn 2026 risk assessment, 24 September 2026. <a href="https://decrypt.co/379167">decrypt.co</a></li>
+<li id="src-81"><span class="n">81</span>United Nations University, “International Inequality and Post-Quantum Cryptography”, policy brief, 2026. <a href="https://unu.edu/cpr/policy-brief/international-inequality-and-post-quantum-cryptography">unu.edu</a></li>
+<li id="src-82"><span class="n">82</span>Caribbean Telecommunications Union, “CIGPF Consultations Summary Report”, August 2026. <a href="https://ctu.int/wp-content/uploads/2026/08/CIGPF-Consultations-Summary-Report.pdf">ctu.int</a></li>
+<li id="src-83"><span class="n">83</span>Central Bank of Trinidad and Tobago, “The Payments System in Trinidad and Tobago”, booklet. <a href="https://www.central-bank.org.tt/wp-content/uploads/2024/08/The-Payments-System-In-Trinidad-Tobago.pdf">central-bank.org.tt</a></li>
+<li id="src-84"><span class="n">84</span>Stabroek News / Trinidad Express, “Trinidad telecoms outage affects thousands”, 10 August 2023. <a href="https://stabroeknews.com/2023/08/10/news/regional/trinidad/trinidad-telecoms-outage-affects-thousands">stabroeknews.com</a></li>
+<li id="src-85"><span class="n">85</span>Global Voices Advox, “Trinidad &amp; Tobago&#x27;s state telecommunications provider is hacked”, 8 November 2023. <a href="https://advox.globalvoices.org/2023/11/08/trinidad-tobagos-state-telecommunications-provider-is-hacked-raising-questions-about-data-protection-laws/">advox.globalvoices.org</a></li>
+<li id="src-86"><span class="n">86</span>Trinidad Guardian, “T&amp;T impacted by global glitch”, 20 July 2024. <a href="https://www.guardian.co.tt/news/tt-impacted-by-global-glitch-6.2.2056153.73d4311d76">guardian.co.tt</a></li>
+<li id="src-87"><span class="n">87</span>Trinidad Guardian, “Imbert: Electronic cheque clearing system led to $2.6B error”, 29 April 2024. <a href="https://www.guardian.co.tt/news/imbert-electronic-cheque-clearing-system-led-to-26b-error-6.2.1988452.7eca9f200c">guardian.co.tt</a></li>
+<li id="src-88"><span class="n">88</span>Trinidad Guardian, “Ramdass report cites inability to review CBTT data”, 10 September 2024. <a href="https://www.guardian.co.tt/news/ramdass-report-cites-inability-to-review-cbtt-data-6.2.2103644.7ccb358eef">guardian.co.tt</a></li>
+<li id="src-89"><span class="n">89</span>International Monetary Fund, Trinidad and Tobago: 2026 Article IV Consultation, Country Report 26/120, June 2026; and Financial System Stability Assessment, Country Report 20/291, 2020 (read in the IMF&#x27;s text rendering). <a href="https://www.imf.org/-/media/files/publications/cr/2026/english/1ttoea2026001.pdf">imf.org</a></li>
+<li id="src-90"><span class="n">90</span>Trinidad Guardian, “Nationwide power outage in Curaçao hits T&amp;T&#x27;s internet”, 8 December 2020. <a href="https://www.guardian.co.tt/news/nationwide-power-outage-in-curacao-hits-tts-internet-6.2.1260581.44f0fc9bcc">guardian.co.tt</a></li>
+<li id="src-91"><span class="n">91</span>Trinidad Guardian, “Republic Bank experiencing technical challenges”, 1 October 2025. <a href="https://guardian.co.tt/news/republic-bank-experiencing-technical-challenges-6.2.2414295.619d637228">guardian.co.tt</a></li>
+<li id="src-92"><span class="n">92</span>Biometric Update, “Tobago launches sub-national digital ID for public service access”, 4 September 2026. <a href="https://www.biometricupdate.com/202609/tobago-launches-sub-national-digital-id-for-public-service-access">biometricupdate.com</a></li>
+<li id="src-93"><span class="n">93</span>Trinidad Guardian, “UTC, TSTT and National Payment Company set up national eKYC platform”, 23 October 2025. <a href="https://www.guardian.co.tt/business/utc-tstt-and-national-payment-company-set-up-national-ekyc-platform-6.2.2430611.6291c0095c">guardian.co.tt</a></li>
+<li id="src-94"><span class="n">94</span>Bideshi, S. D., “Ready for machine-speed attackers?”, 28–30 October 2026 (first report in this series). <a href="https://github.com/WeUpFR/Economic-Reports/blob/claude/gifted-tesla-5c581m/Trinidad_Financial_Sector_AI_Cyber_Readiness_2026-10-28.md">github.com</a></li>
+<li id="src-95"><span class="n">95</span>Bideshi, S. D., “Four Weeks Later”, second edition, 27 November 2026 (second report in this series). <a href="https://github.com/WeUpFR/Economic-Reports/blob/claude/inspiring-sagan-e017tz/Four_Weeks_Later_AI_Cyber_Follow_Up_2026-11-27.md">github.com</a></li>
+<li id="src-96"><span class="n">96</span>Arctic Wolf, “Incident Response at Machine Speed: What Black October&#x27;s Record Case Volume Reveals”, 20 November 2026. <a href="https://arcticwolf.com/resources/blog/incident-response-at-machine-speed-what-black-octobers-record-case-volume-reveals-about-todays-threat-landscape/">arcticwolf.com</a></li>
+<li id="src-97"><span class="n">97</span>Wiz Research, “Agentic Attacks: In The Wild”, 23 November 2026. <a href="https://www.wiz.io/blog/agentic-attacks-artex-offensive-ai-frameworks">wiz.io</a></li>
+<li id="src-98"><span class="n">98</span>Infosecurity Magazine, “Ransomware Attacks Surge 23% in October Following Record Quarter” (NCC Group), 25 November 2026. <a href="https://www.infosecurity-magazine.com/news/ransomware-surge-october-record/">infosecurity-magazine.com</a></li>
+<li id="src-99"><span class="n">99</span>UK National Cyber Security Centre, “Familiar weaknesses, exploited faster: defending against agentic cyber attacks”, 24 November 2026. <a href="https://www.ncsc.gov.uk/blogs/familiar-weaknesses-exploited-faster-defending-against-agentic-cyber-attacks">ncsc.gov.uk</a></li>
+<li id="src-100"><span class="n">100</span>Microsoft Threat Intelligence, “What defenders need to know about ARTEX, the agentic AI framework threat actors abuse”, 25 November 2026. <a href="https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/">microsoft.com</a></li>
+<li id="src-101"><span class="n">101</span>Google Threat Intelligence Group, “AI Threat Tracker: Agentic Threat Activity Crosses a Significant Threshold”, 16 November 2026. <a href="https://cloud.google.com/blog/topics/threat-intelligence/agentic-threat-activity-crosses-a-significant-threshold">cloud.google.com</a></li>
+<li id="src-102"><span class="n">102</span>Cisco Talos, “The Great Escape: Tradecraft insights from an agentic swarm”, 25 November 2026. <a href="https://blog.talosintelligence.com/the-great-escape-tradecraft-insights-from-an-agentic-swarm/">blog.talosintelligence.com</a></li>
+<li id="src-103"><span class="n">103</span>The Register, “An AI coding agent, a browser, and a Mac tool found a financial firm&#x27;s access key in under 6 minutes”, 24 November 2026. <a href="https://www.theregister.com/security/2026/11/24/an-ai-coding-agent-a-browser-and-a-mac-tool-found-a-financial-firms-access-key-in-under-6-minutes/5311922">theregister.com</a></li>
+<li id="src-104"><span class="n">104</span>The Hacker News, report on AI agents exploiting a MONAI Label flaw in about 11 minutes, 24 November 2026. <a href="https://thehackernews.com/2026/11/hackers-exploit-n-able-mailassure-flaw.html">thehackernews.com</a></li>
+<li id="src-105"><span class="n">105</span>CrowdStrike, 2026 Global Threat Report, press release, 24 February 2026. <a href="https://www.crowdstrike.com/en-us/press-releases/2026-crowdstrike-global-threat-report/">crowdstrike.com</a></li>
+<li id="src-106"><span class="n">106</span>Palo Alto Networks Unit 42, Global Incident Response Report 2026, 17 February 2026. <a href="https://www.paloaltonetworks.com/blog/2026/02/unit-42-global-ir-report/">paloaltonetworks.com</a></li>
+<li id="src-107"><span class="n">107</span>Mandiant (Google), M-Trends 2026, 23 March 2026. <a href="https://cloud.google.com/blog/topics/threat-intelligence/m-trends-2026">cloud.google.com</a></li>
+<li id="src-108"><span class="n">108</span>Infosecurity Magazine, report on Rubrik Zero Labs&#x27; ransomware recovery study, 20 November 2026. <a href="https://www.infosecurity-magazine.com/news/ransomware-recovery-20-days/">infosecurity-magazine.com</a></li>
+<li id="src-109"><span class="n">109</span>FBI, FLASH-20261113-001, “Threat Overview of ARTEX Autonomous Penetration Testing Framework”, 13 November 2026. <a href="https://www.ic3.gov/csa/2026/261113.pdf">ic3.gov</a></li>
+<li id="src-110"><span class="n">110</span>Microsoft, “Defending against ARTEX with Microsoft Perception”, 29 November 2026. <a href="https://www.microsoft.com/en-us/security/blog/2026/11/29/defending-against-artex-with-microsoft-perception/">microsoft.com</a></li>
+<li id="src-111"><span class="n">111</span>Shadowserver Foundation, “Agentic AI Attack Frameworks in the Wild: What Our Scans and Honeypots Show”, November 2026. <a href="https://www.shadowserver.org/news/agentic-ai-attack-frameworks-in-the-wild-what-our-scans-and-honeypots-show/">shadowserver.org</a></li>
+<li id="src-112"><span class="n">112</span>The Hacker News, “Android Malware Targets 182 Banks and Uses AI to Find Victims With the Most Money” (CloudSEK), 30 November 2026. <a href="https://thehackernews.com/2026/11/android-malware-targets-182-banks-and.html">thehackernews.com</a></li>
+<li id="src-113"><span class="n">113</span>IBM and Ponemon Institute, Cost of a Data Breach Report 2026, press release, 29 July 2026. <a href="https://newsroom.ibm.com/2026-07-29-ibm-study-one-in-four-malicious-breaches-are-ai-enabled,-costing-companies-6-million-on-average">newsroom.ibm.com</a></li>
+<li id="src-114"><span class="n">114</span>Reserve Bank of Australia, speech by Clare Noone, 30 November 2026 (as reported by political.org). <a href="https://political.org/2026/11/29/australias-central-bank-official-warns-ai-is-raising-cyberattack-risks-to-the-financial-system">political.org</a></li>
+<li id="src-115"><span class="n">115</span>Amazon Threat Intelligence, “Threat actors running cybercrime campaigns with ARTEX AI agents”, 13 November 2026. <a href="https://aws.amazon.com/blogs/security/amazon-threat-intelligence-observes-threat-actors-running-cybercrime-campaigns-with-artex-ai-agents/">aws.amazon.com</a></li>
+<li id="src-116"><span class="n">116</span>CyberScoop, “Cryptographers form review group in the midst of rumors over encryption discoveries”, 29 November 2026. <a href="https://cyberscoop.com/cryptography-incident-review-group-ai-encryption-rumors/">cyberscoop.com</a></li>
+<li id="src-117"><span class="n">117</span>DigiCert, 2027 security predictions, 30 November 2026 (via SME Street). <a href="https://smestreet.in/technology/digicert-2027-cybersecurity-predictions-ai-quantum-12853209">smestreet.in</a></li>
+<li id="src-118"><span class="n">118</span>Infosecurity Magazine, “Hackers&#x27; Overreliance on AI Can Result in Weaker Cyber-Attacks” (Proofpoint), 13 November 2026. <a href="https://www.infosecurity-magazine.com/news/hackers-ai-weaker-cyber-attacks/">infosecurity-magazine.com</a></li>
+<li id="src-119"><span class="n">119</span>Recorded Future Insikt Group, “AI Is Both Target and Tool for Threat Actors”, 11 November 2026. <a href="https://www.recordedfuture.com/research/ai-cyber-threat-trends-2026">recordedfuture.com</a></li>
+<li id="src-120"><span class="n">120</span>SpyCloud, 2027 forecast, 17 November 2026 (via HackerNoon). <a href="https://hackernoon.com/spyclouds-2027-forecast-attackers-will-exploit-trusted-access-from-hijacked-sessions-to-ai-agents">hackernoon.com</a></li>
+<li id="src-121"><span class="n">121</span>Fortinet FortiGuard Labs, cybersecurity predictions for 2027, 18 November 2026 (via iTWire). <a href="https://itwire.com/guest-articles/guest-opinion/issues-shaping-cybersecurity-in-2027-predictions-from-fortiguard-labs">itwire.com</a></li>
+<li id="src-122"><span class="n">122</span>Chainalysis, “Binance hack: the DPRK employment-fraud playbook”, 3 November 2026. <a href="https://www.chainalysis.com/blog/binance-hack-dprk-employment-fraud/">chainalysis.com</a></li>
+<li id="src-123"><span class="n">123</span>CyberScoop, “Consensus mounts that tech outages were fueled by patching of AI-discovered vulnerabilities”, 18 November 2026. <a href="https://cyberscoop.com/tech-outages-ai-vulnerability-patching/">cyberscoop.com</a></li>
+<li id="src-124"><span class="n">124</span>Infosecurity Magazine, report on Strike48&#x27;s State of Agentic Security survey, 18 November 2026. <a href="https://www.infosecurity-magazine.com/news/secops-changing-l1-role-as-agent/">infosecurity-magazine.com</a></li>
+<li id="src-125"><span class="n">125</span>Infosecurity Magazine, report on VulnCheck&#x27;s analysis of Anthropic&#x27;s Project Glasswing, 11 November 2026. <a href="https://www.infosecurity-magazine.com/news/anthropic-glasswing/">infosecurity-magazine.com</a></li>
+<li id="src-126"><span class="n">126</span>The Hacker News, “Switzerland Confirms AI-Assisted Cyberattacks Breached Critical Infrastructure Operators”, 27 November 2026. <a href="https://thehackernews.com/2026/11/switzerland-confirms-ai-assisted.html">thehackernews.com</a></li>
+<li id="src-127"><span class="n">127</span>Infosecurity Magazine, report on the UK Financial Conduct Authority&#x27;s guidance on AI agents, 24 November 2026. <a href="https://www.infosecurity-magazine.com/news/ai-agent-risks-face-action-fca/">infosecurity-magazine.com</a></li>
+<li id="src-128"><span class="n">128</span>Infosecurity Magazine, report on Google&#x27;s AI Threat Tracker, 17 November 2026. <a href="https://www.infosecurity-magazine.com/news/fully-autonomous-agentic-attacks/">infosecurity-magazine.com</a></li>
+<li id="src-129"><span class="n">129</span>Infosecurity Magazine, “Shift from patching to mitigation in the AI era” (Symantec), 12 November 2026. <a href="https://www.infosecurity-magazine.com/news/shift-patching-mitigation-ai-era/">infosecurity-magazine.com</a></li>
+<li id="src-130"><span class="n">130</span>Infosecurity Magazine, report on the UK NCSC chief&#x27;s State of the Cyber Nation remarks, 3 November 2026. <a href="https://www.infosecurity-magazine.com/news/ncsc-ai-ransomware-threat-uk-cni/">infosecurity-magazine.com</a></li>
+<li id="src-131"><span class="n">131</span>TTT News, report on the EU and CAF grant for an interoperability platform, e-identity programme and government data centre, February 2025. <a href="https://www.ttt.live/?p=98425">ttt.live</a></li>
+</ol>
+</section>
+
+<footer>
+  <p>Economic research · Shane Dante Bideshi · 30 November 2026. Third report in a series that began with “Ready for machine-speed attackers?” (28–30 October 2026). It draws only on published documents, describes no method of attack and reports no technical weakness of any named system.</p>
+</footer>
+</main>
+<div id="tip" hidden></div>
+
+<script>
+(function(){
+  var tip=document.getElementById('tip'); if(!tip) return;
+  function show(el,x,y){tip.textContent=el.getAttribute('data-tip');tip.hidden=false;
+    var w=tip.offsetWidth,h=tip.offsetHeight,vw=window.innerWidth;
+    var left=Math.min(Math.max(8,x+14),vw-w-8),top=y-h-12; if(top<8) top=y+18;
+    tip.style.left=left+'px';tip.style.top=top+'px';}
+  function hide(){tip.hidden=true;}
+  document.addEventListener('pointermove',function(e){var el=e.target.closest&&e.target.closest('[data-tip]');
+    if(el) show(el,e.clientX,e.clientY); else hide();});
+  document.addEventListener('pointerdown',function(e){var el=e.target.closest&&e.target.closest('[data-tip]');
+    if(el) show(el,e.clientX,e.clientY); else hide();});
+  document.addEventListener('focusin',function(e){var el=e.target.closest&&e.target.closest('[data-tip]');
+    if(el){var r=el.getBoundingClientRect();show(el,r.left+r.width/2,r.top);} });
+  document.addEventListener('focusout',hide);
+  window.addEventListener('scroll',hide,{passive:true});
+})();
+</script>
+</body>
+</html>
