@@ -170,11 +170,12 @@ svg .ref{stroke:var(--neutral-mark);stroke-width:1;stroke-dasharray:1 0;opacity:
 /* ---------- tables ---------- */
 .tablewrap{overflow-x:auto;margin:26px 0 30px;border:1px solid var(--rule);background:var(--surface)}
 table{border-collapse:collapse;width:100%;font-family:var(--display);font-size:14.5px;line-height:1.45;min-width:640px}
-th{font-family:var(--mono);font-weight:500;font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;text-align:left;color:var(--muted);padding:12px 14px;border-bottom:1px solid var(--rule);vertical-align:bottom;white-space:nowrap}
+th{font-family:var(--mono);font-weight:500;font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;text-align:left;color:var(--muted);padding:12px 14px;border-bottom:1px solid var(--rule);vertical-align:bottom}
 td{padding:12px 14px;border-bottom:1px solid var(--rule);vertical-align:top;color:var(--ink2)}
 tr:last-child td{border-bottom:0}
 td:first-child{color:var(--ink);font-weight:600}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.when{font-variant-numeric:tabular-nums;color:var(--ink);font-weight:600}
 td b{color:var(--ink)}
 .pill{display:inline-flex;align-items:center;gap:6px;font-family:var(--display);font-size:12.5px;font-weight:650;padding:3px 9px 3px 7px;border-radius:99px;white-space:nowrap;color:var(--ink)}
 .pill i{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block}
@@ -262,6 +263,8 @@ footer p{font-family:var(--display);font-size:13.5px;color:var(--muted);max-widt
   #tip{display:none!important}
   .plot .chart,.hero-ruler svg{min-width:0}
   table{min-width:0;font-size:8.6pt}
+  .tablewrap{overflow:visible}
+  td.num,th.num{white-space:normal}
   .tally table{font-size:7.2pt;min-width:0}
   .tally td{padding:4px 5px}
   .tally tr{break-inside:avoid}
@@ -681,16 +684,16 @@ footer p{font-family:var(--display);font-size:13.5px;color:var(--muted);max-widt
   <div class="tablewrap"><table>
     <thead><tr><th>Layer</th><th>Who has to act</th><th>What it is waiting for</th><th>Earliest, if treated as an emergency</th><th>Likely at the usual pace</th></tr></thead>
     <tbody>
-      <tr><td>Customer web and app sessions (privacy)</td><td>Each bank and its web supplier.</td><td>Nothing. The software exists; often it is a setting or a service in front of the site.<sup class="ref"><a href="#src-36" aria-label="Source 36">36</a>,<a href="#src-32" aria-label="Source 32">32</a></sup></td><td class="num">Weeks to mid-2027</td><td class="num">2027–2028</td></tr>
-      <tr><td>Private links between banks, the Central Bank and Infolink</td><td>The Central Bank, Infolink and about a dozen institutions.</td><td>Nothing for the interim fix: shared secret keys added to existing links, a standard since 2020.<sup class="ref"><a href="#src-56" aria-label="Source 56">56</a></sup></td><td class="num">Early 2027</td><td class="num">2028</td></tr>
-      <tr><td>Internal certificates and identity systems</td><td>Each institution.</td><td>Software updates that already exist for most platforms; staff time.</td><td class="num">2027–2028</td><td class="num">2029–2030</td></tr>
-      <tr><td>Public website certificates</td><td>Certificate authorities and browser makers abroad.</td><td>The first publicly trusted post-quantum certificates, expected in 2027.<sup class="ref"><a href="#src-10" aria-label="Source 10">10</a></sup></td><td class="num">Late 2027</td><td class="num">2028–2029</td></tr>
-      <tr><td>Swift</td><td>Swift, then each bank.</td><td>A new Swift network release reported for 2027, with a 15-month changeover.<sup class="ref"><a href="#src-57" aria-label="Source 57">57</a></sup></td><td class="num">Late 2028</td><td class="num">2029</td></tr>
-      <tr><td>Security modules holding keys</td><td>Each institution and its supplier.</td><td>Certified firmware or new hardware; stock is limited.<sup class="ref"><a href="#src-38" aria-label="Source 38">38</a>,<a href="#src-33" aria-label="Source 33">33</a></sup></td><td class="num">2028</td><td class="num">2029–2031</td></tr>
-      <tr><td>safe-tt, the clearing house and cheque clearing</td><td>The Central Bank, Infolink and their software suppliers.</td><td>A post-quantum release from the suppliers. This report found none announced.</td><td class="num">2029</td><td class="num">2030–2033</td></tr>
-      <tr><td>Banks' core systems and older applications</td><td>Each bank and its core supplier or foreign parent.</td><td>Supplier roadmaps that have not been published.<sup class="ref"><a href="#src-39" aria-label="Source 39">39</a></sup></td><td class="num">2029–2030</td><td class="num">2031–2034</td></tr>
-      <tr><td>Instant payments, digital identity, new government systems</td><td>The government and its contractors.</td><td>Only a sentence in the contract. They are not built yet.<sup class="ref"><a href="#src-1" aria-label="Source 1">1</a></sup></td><td class="num">Built in from day one</td><td class="num">Retrofitted in the 2030s</td></tr>
-      <tr><td>Cards, card terminals and cash machines</td><td>The card schemes.</td><td>A standard that does not exist. The schemes see no threat before about 2040.<sup class="ref"><a href="#src-1" aria-label="Source 1">1</a></sup></td><td class="num">Not before the 2030s</td><td class="num">Late 2030s</td></tr>
+      <tr><td>Customer web and app sessions (privacy)</td><td>Each bank and its web supplier.</td><td>Nothing. The software exists; often it is a setting or a service in front of the site.<sup class="ref"><a href="#src-36" aria-label="Source 36">36</a>,<a href="#src-32" aria-label="Source 32">32</a></sup></td><td class="when">Weeks to mid-2027</td><td class="when">2027–2028</td></tr>
+      <tr><td>Private links between banks, the Central Bank and Infolink</td><td>The Central Bank, Infolink and about a dozen institutions.</td><td>Nothing for the interim fix: shared secret keys added to existing links, a standard since 2020.<sup class="ref"><a href="#src-56" aria-label="Source 56">56</a></sup></td><td class="when">Early 2027</td><td class="when">2028</td></tr>
+      <tr><td>Internal certificates and identity systems</td><td>Each institution.</td><td>Software updates that already exist for most platforms; staff time.</td><td class="when">2027–2028</td><td class="when">2029–2030</td></tr>
+      <tr><td>Public website certificates</td><td>Certificate authorities and browser makers abroad.</td><td>The first publicly trusted post-quantum certificates, expected in 2027.<sup class="ref"><a href="#src-10" aria-label="Source 10">10</a></sup></td><td class="when">Late 2027</td><td class="when">2028–2029</td></tr>
+      <tr><td>Swift</td><td>Swift, then each bank.</td><td>A new Swift network release reported for 2027, with a 15-month changeover.<sup class="ref"><a href="#src-57" aria-label="Source 57">57</a></sup></td><td class="when">Late 2028</td><td class="when">2029</td></tr>
+      <tr><td>Security modules holding keys</td><td>Each institution and its supplier.</td><td>Certified firmware or new hardware; stock is limited.<sup class="ref"><a href="#src-38" aria-label="Source 38">38</a>,<a href="#src-33" aria-label="Source 33">33</a></sup></td><td class="when">2028</td><td class="when">2029–2031</td></tr>
+      <tr><td>safe-tt, the clearing house and cheque clearing</td><td>The Central Bank, Infolink and their software suppliers.</td><td>A post-quantum release from the suppliers. This report found none announced.</td><td class="when">2029</td><td class="when">2030–2033</td></tr>
+      <tr><td>Banks' core systems and older applications</td><td>Each bank and its core supplier or foreign parent.</td><td>Supplier roadmaps that have not been published.<sup class="ref"><a href="#src-39" aria-label="Source 39">39</a></sup></td><td class="when">2029–2030</td><td class="when">2031–2034</td></tr>
+      <tr><td>Instant payments, digital identity, new government systems</td><td>The government and its contractors.</td><td>Only a sentence in the contract. They are not built yet.<sup class="ref"><a href="#src-1" aria-label="Source 1">1</a></sup></td><td class="when">Built in from day one</td><td class="when">Retrofitted in the 2030s</td></tr>
+      <tr><td>Cards, card terminals and cash machines</td><td>The card schemes.</td><td>A standard that does not exist. The schemes see no threat before about 2040.<sup class="ref"><a href="#src-1" aria-label="Source 1">1</a></sup></td><td class="when">Not before the 2030s</td><td class="when">Late 2030s</td></tr>
     </tbody>
   </table></div>
 

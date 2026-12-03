@@ -170,11 +170,12 @@ svg .ref{stroke:var(--neutral-mark);stroke-width:1;stroke-dasharray:1 0;opacity:
 /* ---------- tables ---------- */
 .tablewrap{overflow-x:auto;margin:26px 0 30px;border:1px solid var(--rule);background:var(--surface)}
 table{border-collapse:collapse;width:100%;font-family:var(--display);font-size:14.5px;line-height:1.45;min-width:640px}
-th{font-family:var(--mono);font-weight:500;font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;text-align:left;color:var(--muted);padding:12px 14px;border-bottom:1px solid var(--rule);vertical-align:bottom;white-space:nowrap}
+th{font-family:var(--mono);font-weight:500;font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;text-align:left;color:var(--muted);padding:12px 14px;border-bottom:1px solid var(--rule);vertical-align:bottom}
 td{padding:12px 14px;border-bottom:1px solid var(--rule);vertical-align:top;color:var(--ink2)}
 tr:last-child td{border-bottom:0}
 td:first-child{color:var(--ink);font-weight:600}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.when{font-variant-numeric:tabular-nums;color:var(--ink);font-weight:600}
 td b{color:var(--ink)}
 .pill{display:inline-flex;align-items:center;gap:6px;font-family:var(--display);font-size:12.5px;font-weight:650;padding:3px 9px 3px 7px;border-radius:99px;white-space:nowrap;color:var(--ink)}
 .pill i{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block}
@@ -259,6 +260,8 @@ footer p{font-family:var(--display);font-size:13.5px;color:var(--muted);max-widt
   #tip{display:none!important}
   .plot .chart,.hero-ruler svg{min-width:0}
   table{min-width:0;font-size:8.6pt}
+  .tablewrap{overflow:visible}
+  td.num,th.num{white-space:normal}
   .tally table{font-size:7.2pt;min-width:0}
   .tally td{padding:4px 5px}
   .tally tr{break-inside:avoid}
