@@ -1,0 +1,1135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>States of Emergency</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
+<style>
+/* Layout: one reading column (about 68ch) on a cool paper ground; figures break out to the full
+   1080px wrap; a dark navy band opens the page with a log-time ruler as the signature device. */
+:root{
+  --paper:#f3f5f7; --surface:#ffffff; --ink:#0e1620; --ink2:#44505c; --muted:#717c87; --rule:#dce1e6;
+  --band:#0d1a2c; --band-ink:#eef3f8; --band-muted:#9fb0c3; --band-rule:#26384f;
+  --accent:#1c59b3; --wash:#e8eef7;
+  --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --neutral-mark:#a9b2bb;
+  --good:#0ca30c; --warn:#fab219; --serious:#ec835a; --crit:#d03b3b;
+  --good-bg:#e3f4e3; --warn-bg:#fdf0cf; --serious-bg:#fbe5dc; --crit-bg:#f8dede; --flat-bg:#e9edf1;
+  --display:"Bricolage Grotesque","Inter","Segoe UI",system-ui,sans-serif;
+  --body:"Source Serif 4","Charter","Bitstream Charter","Georgia",serif;
+  --mono:"JetBrains Mono","DejaVu Sans Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#0b1016; --surface:#141a21; --ink:#eef1f4; --ink2:#bac3cc; --muted:#8a95a0; --rule:#27303a;
+    --band:#111d2e; --band-ink:#eef3f8; --band-muted:#9fb0c3; --band-rule:#2b3e57;
+    --accent:#77adf5; --wash:#18222f;
+    --s1:#3987e5; --s2:#d95926; --s3:#199e70; --neutral-mark:#5d6873;
+    --good-bg:#12301a; --warn-bg:#3a2e0c; --serious-bg:#3b2218; --crit-bg:#3d1a1a; --flat-bg:#212a33;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0b1016; --surface:#141a21; --ink:#eef1f4; --ink2:#bac3cc; --muted:#8a95a0; --rule:#27303a;
+  --band:#111d2e; --band-ink:#eef3f8; --band-muted:#9fb0c3; --band-rule:#2b3e57;
+  --accent:#77adf5; --wash:#18222f;
+  --s1:#3987e5; --s2:#d95926; --s3:#199e70; --neutral-mark:#5d6873;
+  --good-bg:#12301a; --warn-bg:#3a2e0c; --serious-bg:#3b2218; --crit-bg:#3d1a1a; --flat-bg:#212a33;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:18px;line-height:1.62;margin:0;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+.wrap{max-width:1080px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+a{color:var(--accent);text-underline-offset:2px}
+a:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* ---------- hero band ---------- */
+.band{background:var(--band);color:var(--band-ink)}
+.band .wrap{padding-block:56px 40px}
+.kicker{font-family:var(--mono);font-size:12.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--band-muted);margin:0 0 22px}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(44px,8.4vw,104px);line-height:.94;letter-spacing:-.035em;margin:0 0 22px;text-wrap:balance}
+.dek{font-family:var(--body);font-size:clamp(19px,2.3vw,25px);line-height:1.38;max-width:34em;margin:0 0 26px;color:var(--band-ink)}
+.byline{font-family:var(--mono);font-size:12.5px;letter-spacing:.04em;color:var(--band-muted);margin:0;max-width:none}
+.byline a{color:var(--band-ink)}
+.hero-ruler{margin:38px 0 0;border-top:1px solid var(--band-rule);padding-top:22px}
+.hero-ruler figcaption{font-family:var(--display);font-size:14px;color:var(--band-muted);max-width:60em;margin-top:10px;line-height:1.45}
+.hero-ruler svg{display:block;width:100%;height:auto;min-width:640px}
+.scrollx{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.hr-axis{stroke:var(--band-rule);stroke-width:1}
+.hr-tick{font-family:var(--mono);font-size:12px;fill:var(--band-muted)}
+.hr-lab{font-family:var(--display);font-size:14px;fill:var(--band-ink);font-weight:600}
+.hr-sub{font-family:var(--display);font-size:12.5px;fill:var(--band-muted)}
+.hr-dot{fill:#5b9df0;stroke:var(--band);stroke-width:2}
+.hr-proj{fill:var(--band);stroke:#f08a5d;stroke-width:2.5}
+.hr-stem{stroke:#5b9df0;stroke-width:1.5}
+.hr-stem.p{stroke:#f08a5d;stroke-dasharray:3 3}
+.hr-span{stroke:#f08a5d;stroke-width:2;stroke-dasharray:4 4;fill:none}
+
+/* ---------- stat row ---------- */
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-bottom:1px solid var(--rule);margin:0}
+.stat{padding:26px 22px 24px 0;border-right:1px solid var(--rule);margin-right:22px;min-width:0}
+.stat:last-child{border-right:0;margin-right:0;padding-right:0}
+.stat b{display:block;font-family:var(--display);font-weight:700;font-size:clamp(30px,4vw,44px);letter-spacing:-.02em;line-height:1.05}
+.stat span{display:block;font-family:var(--display);font-size:14.5px;line-height:1.4;color:var(--ink2);margin-top:8px}
+.stat small{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+@media (max-width:820px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat{border-right:0;margin-right:0;padding-right:14px;border-bottom:1px solid var(--rule)}.stat:nth-last-child(-n+2){border-bottom:0}}
+@media (max-width:440px){.stats{grid-template-columns:1fr}.stat:nth-last-child(2){border-bottom:1px solid var(--rule)}}
+
+/* ---------- prose ---------- */
+main{padding-block:8px 80px}
+section{padding-top:64px}
+.eyebrow{font-family:var(--mono);font-size:12.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--accent);margin:0 0 10px}
+h2{font-family:var(--display);font-weight:750;font-size:clamp(30px,4.6vw,48px);line-height:1.04;letter-spacing:-.025em;margin:0 0 22px;max-width:19em;text-wrap:balance}
+h3{font-family:var(--display);font-weight:700;font-size:clamp(21px,2.4vw,25px);line-height:1.2;letter-spacing:-.01em;margin:44px 0 12px;max-width:28em;text-wrap:balance}
+h4{font-family:var(--display);font-weight:700;font-size:17px;margin:26px 0 6px}
+p,ul,ol{max-width:68ch;margin:0 0 18px}
+ul,ol{padding-left:22px}
+li{margin-bottom:9px}
+li::marker{color:var(--muted)}
+strong{font-weight:650}
+.lede{font-size:21px;line-height:1.52;color:var(--ink)}
+sup.ref{font-family:var(--mono);font-size:10.5px;line-height:0;letter-spacing:0;margin-left:1px;white-space:nowrap}
+sup.ref a{text-decoration:none;color:var(--accent);padding:0 1px}
+sup.ref a:hover{text-decoration:underline}
+.note{font-family:var(--display);font-size:14px;line-height:1.5;color:var(--muted);max-width:76ch}
+.toc{list-style:none;padding:0;margin:26px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 34px;max-width:none;font-family:var(--display);font-size:16px}
+.toc li{border-top:1px solid var(--rule);padding:11px 0;margin:0;display:flex;gap:14px;align-items:baseline}
+.toc span{font-family:var(--mono);font-size:12px;color:var(--muted);flex:none;width:2.2em}
+.toc a{color:var(--ink);text-decoration:none}.toc a:hover{color:var(--accent);text-decoration:underline}
+@media (max-width:700px){.toc{grid-template-columns:1fr}}
+
+/* ---------- judgement callout ---------- */
+.verdict{background:var(--band);color:var(--band-ink);padding:26px 28px;margin:30px 0;max-width:none}
+.verdict p{max-width:66ch;margin:0;font-size:20px;line-height:1.5}
+.verdict .eyebrow{color:var(--band-muted)}
+.aside{border-left:3px solid var(--accent);background:var(--wash);padding:18px 22px;margin:28px 0;max-width:74ch}
+.aside p,.aside ul{font-size:16.5px;line-height:1.55;margin-bottom:10px;max-width:none}
+.aside p:last-child,.aside ul:last-child{margin-bottom:0}
+.aside h4{margin:0 0 8px}
+
+/* ---------- figures ---------- */
+figure.fig{margin:34px 0 38px;background:var(--surface);border:1px solid var(--rule);padding:24px 24px 18px}
+.fig h4{font-family:var(--display);font-size:19px;font-weight:700;margin:0 0 4px;letter-spacing:-.005em;max-width:46em}
+.fig .sub{font-family:var(--display);font-size:14.5px;color:var(--ink2);margin:0 0 16px;max-width:64em;line-height:1.45}
+.fig figcaption{font-family:var(--display);font-size:13px;color:var(--muted);margin-top:14px;line-height:1.5;max-width:86em}
+.fig figcaption a{color:var(--muted)}
+.chart{display:block;width:100%;height:auto}
+.plot{overflow-x:auto}
+.plot .chart{min-width:680px}
+.plot.narrow .chart{min-width:520px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 20px;font-family:var(--display);font-size:13.5px;color:var(--ink2);margin:0 0 12px;padding:0;list-style:none;max-width:none}
+.legend li{display:flex;align-items:center;gap:7px;margin:0}
+.key{width:12px;height:12px;border-radius:50%;flex:none}
+.key.sq{border-radius:2px}.key.line{width:20px;height:0;border-radius:0;border-top:2.5px solid}
+.key.dash{width:20px;height:0;border-radius:0;border-top:2.5px dashed}
+.k1{background:var(--s1);border-color:var(--s1)}.k2{background:var(--s2);border-color:var(--s2)}.k3{background:var(--s3)}
+.kn{background:var(--neutral-mark)}.kn.sq{opacity:.5}.kfan{background:var(--s1);opacity:.22;border-radius:2px}
+.key.line.k1,.key.dash.k1,.key.dash.k2{background:none}
+.khollow{background:var(--surface);border:2px solid var(--s1)}
+
+/* svg ink */
+.chart text{font-family:var(--display)}
+.tick{font-size:12.5px;fill:var(--muted);font-variant-numeric:tabular-nums}
+.grid{stroke:var(--rule);stroke-width:1}
+.axis{stroke:var(--neutral-mark);stroke-width:1}
+.ref{stroke:var(--rule);stroke-width:1}
+svg .ref{stroke:var(--neutral-mark);stroke-width:1;stroke-dasharray:1 0;opacity:.7}
+.reflab{font-size:13px;fill:var(--ink2);font-weight:600}
+.vmark{stroke:var(--ink2);stroke-width:1;opacity:.55}
+.vlab{font-size:12px;fill:var(--ink2);font-weight:600}
+.fan{fill:var(--s1);opacity:.11}
+.trend{fill:none;stroke:var(--s1);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.trend.dash{stroke-dasharray:6 5}
+.fast{fill:none;stroke:var(--s2);stroke-width:2;stroke-dasharray:6 5;stroke-linecap:round}
+.pt{stroke:var(--surface);stroke-width:2;cursor:default}
+.pt.sota,.pt.dfn{fill:var(--s1)}
+.pt.other{fill:var(--neutral-mark)}
+.pt.atk,.pt.fastpt,.pt.extra{fill:var(--s2)}
+.pt.proj{fill:var(--surface);stroke:var(--s1);stroke-width:2.5}
+.pt.g3{fill:var(--s3)}
+.whisk{stroke:var(--s1);stroke-width:1.5;opacity:.5}
+.ptlab{font-size:12.5px;fill:var(--ink2)}
+.ptlab.strong,.barlab.strong{fill:var(--ink);font-weight:700}
+.linelab{font-size:12.5px;fill:var(--ink2);font-weight:600}
+.lane{font-family:var(--mono)!important;font-size:11px;letter-spacing:.09em;fill:var(--muted)}
+.stem{stroke-width:1.5;opacity:.5}.stem.atk{stroke:var(--s2)}.stem.dfn{stroke:var(--s1)}
+.bar{fill:var(--neutral-mark)}.bar.hl{fill:var(--s1)}.bar.b2{fill:var(--s2)}
+.barlab{font-size:13.5px;fill:var(--ink2)}
+.barval{font-size:13px;fill:var(--ink);font-weight:650;font-variant-numeric:tabular-nums}
+.rng{stroke:var(--s1);stroke-width:6;stroke-linecap:round;opacity:.22}
+.rng.thin{stroke-width:2;opacity:.35}
+.stepline{fill:none;stroke-width:2;stroke-linejoin:round;opacity:.55}.stepline.sota{stroke:var(--s1)}.stepline.atk{stroke:var(--s2)}
+.wf.cov{fill:var(--s1)}.wf.miss{fill:var(--neutral-mark);opacity:.45}.wf.new{fill:var(--s2)}
+.waffle{max-width:760px}
+
+/* ---------- tooltip ---------- */
+#tip{position:fixed;z-index:50;pointer-events:none;background:var(--ink);color:var(--paper);font-family:var(--display);font-size:13px;line-height:1.4;padding:8px 11px;max-width:300px;border-radius:3px;box-shadow:0 4px 18px rgba(0,0,0,.25)}
+
+/* ---------- tables ---------- */
+.tablewrap{overflow-x:auto;margin:26px 0 30px;border:1px solid var(--rule);background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-family:var(--display);font-size:14.5px;line-height:1.45;min-width:640px}
+th{font-family:var(--mono);font-weight:500;font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;text-align:left;color:var(--muted);padding:12px 14px;border-bottom:1px solid var(--rule);vertical-align:bottom}
+td{padding:12px 14px;border-bottom:1px solid var(--rule);vertical-align:top;color:var(--ink2)}
+tr:last-child td{border-bottom:0}
+td:first-child{color:var(--ink);font-weight:600}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.when{font-variant-numeric:tabular-nums;color:var(--ink);font-weight:600}
+td b{color:var(--ink)}
+.pill{display:inline-flex;align-items:center;gap:6px;font-family:var(--display);font-size:12.5px;font-weight:650;padding:3px 9px 3px 7px;border-radius:99px;white-space:nowrap;color:var(--ink)}
+.pill i{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block}
+.pill.good{background:var(--good-bg)}.pill.good i{background:var(--good)}
+.pill.part{background:var(--warn-bg)}.pill.part i{background:var(--warn);border-radius:1px;transform:rotate(45deg)}
+.pill.late{background:var(--serious-bg)}.pill.late i{background:var(--serious);border-radius:1px}
+.pill.miss{background:var(--crit-bg)}.pill.miss i{background:var(--crit);border-radius:0;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.pill.flat{background:var(--flat-bg)}.pill.flat i{background:var(--neutral-mark)}
+.pips{display:inline-flex;gap:3px;vertical-align:middle;margin-right:8px}
+.pips i{width:13px;height:8px;background:var(--rule);display:inline-block}
+.pips i.on{background:var(--s1)}.pips i.half{background:linear-gradient(90deg,var(--s1) 50%,var(--rule) 50%)}
+
+.tally table{font-size:13px;min-width:760px;table-layout:fixed}.tally th:nth-child(1){width:7%}.tally th:nth-child(2){width:20%}.tally th:nth-child(3){width:11%}.tally th:nth-child(4){width:32%}.tally th:nth-child(5){width:9%}.tally th:nth-child(6){width:8%}.tally th:nth-child(7){width:13%}.tally td{overflow-wrap:break-word;hyphens:auto}.tally th{white-space:normal}.tally td{padding:8px 10px}.tally td:first-child{white-space:nowrap;font-weight:500}
+/* ---------- timeline ---------- */
+.timeline{list-style:none;padding:0;margin:30px 0 34px;max-width:none;border-top:1px solid var(--rule)}
+.timeline li{display:grid;grid-template-columns:92px minmax(0,1fr);gap:18px;padding:16px 0;border-bottom:1px solid var(--rule);margin:0}
+.timeline time{font-family:var(--mono);font-size:13px;color:var(--ink);font-weight:600;padding-top:3px}
+.timeline h4{margin:0 0 4px;font-size:17.5px}
+.timeline p{font-size:16px;line-height:1.5;margin:0;max-width:74ch;color:var(--ink2)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.tag{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border:1px solid var(--rule);color:var(--muted);border-radius:2px}
+.tag.ai{border-color:var(--s2);color:var(--ink)}.tag.fin{border-color:var(--s1);color:var(--ink)}.tag.tt{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+@media (max-width:560px){.timeline li{grid-template-columns:1fr;gap:4px}}
+
+/* ---------- two-column compare ---------- */
+.versus{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;margin:30px 0 34px;border:1px solid var(--rule);background:var(--surface)}
+.versus>div{padding:24px 26px;min-width:0}
+.versus>div+div{border-left:1px solid var(--rule)}
+.versus h4{margin:0 0 4px;font-size:19px}
+.versus .cap{font-family:var(--mono);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 14px}
+.versus ul{font-family:var(--display);font-size:15.5px;line-height:1.48;color:var(--ink2);margin:0;padding-left:18px;max-width:none}
+.versus li{margin-bottom:10px}
+.versus .atk{border-top:4px solid var(--s2)}.versus .dfn{border-top:4px solid var(--s1)}
+@media (max-width:760px){.versus{grid-template-columns:1fr}.versus>div+div{border-left:0;border-top:1px solid var(--rule)}}
+
+.ln{fill:none;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}.ln.sota{stroke:var(--s1)}.ln.atk{stroke:var(--s2)}.ln.g3{stroke:var(--s3)}
+.gbar{fill:var(--s1);opacity:.5}
+.key.line.k1{border-top-color:var(--s1)}.key.line.k2{background:none;border-top-color:var(--s2)}.key.line.k3{background:none;border-top-color:var(--s3)}
+/* ---------- action list ---------- */
+ol.actions{list-style:none;counter-reset:act;padding:0;margin:28px 0 30px;max-width:none;border-top:1px solid var(--rule)}
+ol.actions li{counter-increment:act;display:grid;grid-template-columns:54px minmax(0,1fr);gap:0 14px;padding:18px 0;border-bottom:1px solid var(--rule);margin:0}
+ol.actions li::before{content:counter(act,decimal-leading-zero);font-family:var(--mono);font-size:13px;color:var(--accent);padding-top:4px;grid-row:1 / span 2}
+ol.actions h4{margin:0 0 4px;font-size:18px;grid-column:2}
+ol.actions p{margin:0;font-size:16.5px;line-height:1.52;color:var(--ink2);max-width:76ch;grid-column:2}
+/* ---------- system map ---------- */
+.dg-box{fill:var(--surface);stroke:var(--neutral-mark);stroke-width:1}
+.dg-users{fill:var(--wash);stroke:none}
+.dg-core{fill:var(--band);stroke:none}
+.dg-grp{fill:none;stroke:var(--s2);stroke-width:1.5;stroke-dasharray:5 4}
+.dg-out{fill:none;stroke:var(--neutral-mark);stroke-width:1;stroke-dasharray:2 4}
+.dg-line{stroke:var(--neutral-mark);stroke-width:1.5}
+.dg-t{font-size:14.5px;font-weight:700;fill:var(--ink)}
+.dg-s{font-size:12.5px;fill:var(--ink2)}
+.dg-n{font-size:13px;font-weight:650;fill:var(--ink);font-variant-numeric:tabular-nums}
+.dg-cap{font-family:var(--mono)!important;font-size:11px;letter-spacing:.07em;fill:var(--s2)}
+.dg-capn{font-family:var(--mono)!important;font-size:11px;letter-spacing:.07em;fill:var(--muted)}
+.dg-ct{font-size:17px;font-weight:700;fill:var(--band-ink)}
+.dg-cs{font-size:13px;fill:var(--band-muted)}
+/* ---------- sources ---------- */
+.sources{font-family:var(--display);font-size:13.5px;line-height:1.5;color:var(--ink2);padding-left:0;list-style:none;max-width:none;columns:2;column-gap:40px}
+.sources li{break-inside:avoid;margin-bottom:9px;padding-left:2.6em;text-indent:-2.6em;overflow-wrap:anywhere}
+.sources .n{font-family:var(--mono);font-size:11.5px;color:var(--muted);display:inline-block;width:2.6em;text-indent:0}
+.sources a{color:var(--ink2)}
+@media (max-width:820px){.sources{columns:1}}
+footer{border-top:1px solid var(--rule);margin-top:64px;padding-top:22px}
+footer p{font-family:var(--display);font-size:13.5px;color:var(--muted);max-width:86ch}
+
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+@media print{
+  body{font-size:10.6pt;background:#fff}
+  .wrap{max-width:none;padding-left:0;padding-right:0}
+  .band .wrap{padding:26px 22px 22px}
+  .band{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  figure.fig,.tablewrap,.versus,.verdict,.aside,.timeline li,.stat,ol.actions li{break-inside:avoid}
+  h2,h3,h4,.eyebrow{break-after:avoid;break-inside:avoid}
+  section>.eyebrow{break-before:auto}
+  .toc{break-inside:avoid}
+  .timeline li{padding:9px 0}
+  .timeline p{font-size:9.6pt}
+  .timeline h4{font-size:11pt}
+  .lede{font-size:12pt}
+  .verdict p{font-size:11.5pt}
+  h1{font-size:54pt}
+  section{padding-top:34px}
+  #tip{display:none!important}
+  .plot .chart,.hero-ruler svg{min-width:0}
+  table{min-width:0;font-size:8.6pt}
+  .tablewrap{overflow:visible}
+  td.num,th.num{white-space:normal}
+  .tally table{font-size:7.2pt;min-width:0}
+  .tally td{padding:4px 5px}
+  .tally tr{break-inside:avoid}
+  .sources{font-size:8pt}
+  figure.fig,.tablewrap,.versus,.verdict,.pill,.aside,.pips i,.tag.tt,.chart{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  a{text-decoration:none}
+}
+
+</style>
+</head>
+<body><header class="band">
+  <div class="wrap">
+    <p class="kicker">Economic research · Sixth report in the AI and cyber series · 17 December 2026</p>
+    <h1>States of Emergency</h1>
+    <p class="dek">In six days two American states declared emergencies over cyberattacks, a central bank governor told households to keep cash, and reported hacks ran at the fastest pace this series has measured. The encryption secret still holds, and the deadlines have not moved. Trinidad and Tobago's authorities have still said nothing, eight days before Christmas.</p>
+    <p class="byline">Shane Dante Bideshi · Follows <a href="https://github.com/WeUpFR/Economic-Reports/blob/claude/inspiring-sagan-e017tz/Two_Clocks_Encryption_Deadline_and_Hacking_Update_2026-12-11.md">“Two Clocks”</a> (11 December 2026)</p>
+    <figure class="hero-ruler">
+      <div class="scrollx"><svg viewBox="0 0 1040 190" role="img" aria-label="Dates ahead, counted in days from 17 December 2026: Christmas 8, 6 January 20, 15 January 29, 23 February 68, 15 March 88">
+<line x1="30" x2="1000" y1="112" y2="112" class="hr-axis"/>
+<line x1="189.9" x2="189.9" y1="106" y2="118" class="hr-axis"/>
+<text x="189.9" y="138" class="hr-tick" text-anchor="middle">1 Jan 2027</text>
+<line x1="520.3" x2="520.3" y1="106" y2="118" class="hr-axis"/>
+<text x="520.3" y="138" class="hr-tick" text-anchor="middle">1 Feb</text>
+<line x1="818.8" x2="818.8" y1="106" y2="118" class="hr-axis"/>
+<text x="818.8" y="138" class="hr-tick" text-anchor="middle">1 Mar</text>
+<line x1="40.7" x2="40.7" y1="96.0" y2="112" class="hr-stem"/>
+<circle cx="40.7" cy="112" r="6" class="hr-dot"/>
+<text x="40.7" y="76.0" class="hr-lab" text-anchor="start">Today</text>
+<text x="40.7" y="91.0" class="hr-sub" text-anchor="start">17 December</text>
+<line x1="125.9" x2="125.9" y1="64.0" y2="112" class="hr-stem"/>
+<circle cx="125.9" cy="112" r="6" class="hr-dot"/>
+<text x="125.9" y="44.0" class="hr-lab" text-anchor="middle">Christmas</text>
+<text x="125.9" y="59.0" class="hr-sub" text-anchor="middle">8 days</text>
+<line x1="253.8" x2="253.8" y1="96.0" y2="112" class="hr-stem"/>
+<circle cx="253.8" cy="112" r="6" class="hr-dot"/>
+<text x="253.8" y="76.0" class="hr-lab" text-anchor="middle">6 Jan</text>
+<text x="253.8" y="91.0" class="hr-sub" text-anchor="middle">Amazon stops issuing</text>
+<line x1="349.8" x2="349.8" y1="64.0" y2="112" class="hr-stem"/>
+<circle cx="349.8" cy="112" r="6" class="hr-dot"/>
+<text x="349.8" y="44.0" class="hr-lab" text-anchor="middle">15 Jan</text>
+<text x="349.8" y="59.0" class="hr-sub" text-anchor="middle">Apple rule · 29 days</text>
+<line x1="765.5" x2="765.5" y1="96.0" y2="112" class="hr-stem"/>
+<circle cx="765.5" cy="112" r="6" class="hr-dot"/>
+<text x="765.5" y="76.0" class="hr-lab" text-anchor="middle">23 Feb</text>
+<text x="765.5" y="91.0" class="hr-sub" text-anchor="middle">Windows · 68 days</text>
+<line x1="978.7" x2="978.7" y1="64.0" y2="112" class="hr-stem p"/>
+<circle cx="978.7" cy="112" r="7" class="hr-proj"/>
+<text x="978.7" y="44.0" class="hr-lab" text-anchor="end">15 Mar</text>
+<text x="978.7" y="59.0" class="hr-sub" text-anchor="end">All browsers · 88 days</text>
+</svg></div>
+      <figcaption>The dates that are already fixed. Christmas is when security teams are thinnest. The other four are the dates set by Amazon, Apple, Microsoft and the browser makers for ending trust in certificate authorities that use the 256-bit elliptic curve known as P-256. None of them moved this week. Days are counted from 17 December 2026.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="stats">
+    <div class="stat"><small>Emergency powers</small><b>2 states</b><span>Maryland and Missouri declared states of emergency over cyberattacks on 11 and 15 December. Virginia called out National Guard specialists.</span></div>
+    <div class="stat"><small>Hacks</small><b>378</b><span>Publicly reported incidents on one tracker in the first 16 days of December. The whole of November had 488 and January had 27.</span></div>
+    <div class="stat"><small>Encryption</small><b>68 days</b><span>Until Windows drops certificate authorities that use the P-256 curve, on 23 February 2027. The browsers follow on 15 March.</span></div>
+    <div class="stat"><small>Trinidad and Tobago</small><b>0 of 25</b><span>Flaws added to the US list of those under active attack since 11 December that the national response team has relayed.</span></div>
+  </div>
+</div>
+
+<main class="wrap">
+
+<section id="short">
+  <p class="eyebrow">The short version</p>
+  <h2>More hacks, louder warnings, no new facts on encryption, and silence at home</h2>
+  <p class="lede">The last report closed on 11 December. The question for this one was simple: has anything happened since? The answer is yes on hacking, yes on what officials are saying, and almost nothing on what is actually known about the encryption weakness.</p>
+
+  <ul>
+    <li><strong>The hacking got worse, and it can be measured.</strong> A flaw in Microsoft's web-server software, fixed on 8 December, was being used against thousands of organisations within days. One security firm counted 3,395 servers at 3,066 organisations by 12 December.<sup class="ref"><a href="#src-1" aria-label="Source 1">1</a>,<a href="#src-2" aria-label="Source 2">2</a></sup> One tracker of publicly reported incidents lists 378 for the first 16 days of December, about 45% above November's daily pace.<sup class="ref"><a href="#src-3" aria-label="Source 3">3</a></sup> Extortion gangs named about 68 victims a day, against about 40 a day in November.<sup class="ref"><a href="#src-4" aria-label="Source 4">4</a></sup></li>
+    <li><strong>Governments reached for emergency powers.</strong> Maryland and then Missouri declared states of emergency after attacks on unemployment-benefit systems in at least 17 states. The US Social Security Administration cut its data links to the states so that nothing could spread through them.<sup class="ref"><a href="#src-5" aria-label="Source 5">5</a>,<a href="#src-6" aria-label="Source 6">6</a></sup> The US Justice Department confirmed a breach.<sup class="ref"><a href="#src-2" aria-label="Source 2">2</a></sup> Australia's prime minister called an emergency national cabinet.<sup class="ref"><a href="#src-7" aria-label="Source 7">7</a></sup></li>
+    <li><strong>The part played by AI is now on the record in attackers' own logs.</strong> Three security firms found records showing one operator using a free AI attack tool to reach about 80 US government websites in under 13 hours.<sup class="ref"><a href="#src-8" aria-label="Source 8">8</a>,<a href="#src-9" aria-label="Source 9">9</a></sup> One firm says such tools were behind one in three of the most serious incidents it handled from September to November.<sup class="ref"><a href="#src-10" aria-label="Source 10">10</a></sup> Another counts 54 financial organisations reached by AI-run intrusions since August, against one in the first half of the year.<sup class="ref"><a href="#src-11" aria-label="Source 11">11</a></sup></li>
+    <li><strong>No bank payment system, central bank or stock exchange was knocked out, and no power or water supply failed.</strong> Finance was hit through stolen data and through suppliers. But the people who run the money changed how they talk. The Governor of the Bank of Canada was reported telling households to “keep some cash on hand”. Britain's prime minister said a bank lock-out could be “potentially months, possibly weeks, away”.<sup class="ref"><a href="#src-12" aria-label="Source 12">12</a>,<a href="#src-13" aria-label="Source 13">13</a></sup></li>
+    <li><strong>On encryption, nothing technical has been released.</strong> One company that was briefed has now said in writing that the weaknesses “can be exploited without a quantum computer”.<sup class="ref"><a href="#src-14" aria-label="Source 14">14</a></sup> The head of Anthropic said on television, “We have not broken the cryptography”.<sup class="ref"><a href="#src-15" aria-label="Source 15">15</a></sup> Several AI-written papers claiming new attacks on elliptic curves appeared in public; by their own authors' numbers they are slower than the methods already known.<sup class="ref"><a href="#src-16" aria-label="Source 16">16</a>,<a href="#src-17" aria-label="Source 17">17</a></sup> The certificate deadlines are unchanged.<sup class="ref"><a href="#src-18" aria-label="Source 18">18</a>,<a href="#src-19" aria-label="Source 19">19</a></sup></li>
+    <li><strong>Trinidad and Tobago: no statement, no circular, no bill, no incident found.</strong> The only new local item is a securities-regulator alert about AI-assisted investment scams.<sup class="ref"><a href="#src-20" aria-label="Source 20">20</a></sup> The national response team has posted nothing since 9 December.<sup class="ref"><a href="#src-21" aria-label="Source 21">21</a></sup> The 1 December outage at First Citizens still has no published cause.</li>
+  </ul>
+
+  <div class="verdict">
+    <p class="eyebrow">Judgment</p>
+    <p>Two things are true at once and should not be mixed up. The encryption story is still a warning with dates attached and no demonstrated break; nobody has shown a forged certificate, a stolen key or an emptied wallet. The hacking story needs no broken lock at all. It runs on unpatched software, old passwords and suppliers, and it is the one doing damage this month. For Trinidad and Tobago the near risk is therefore the ordinary one made faster: an institution caught unpatched over a long holiday with nobody on call who is allowed to switch a system off. The country's first test on encryption remains small and dated, and its first test on hacking is the next two weeks.</p>
+  </div>
+
+  <ol class="toc">
+    <li><span>01</span><a href="#week">Six days in hacking</a></li>
+    <li><span>02</span><a href="#money">What the people who run the money are saying</a></li>
+    <li><span>03</span><a href="#crypto">Encryption: the secret holds and the imitations arrive</a></li>
+    <li><span>04</span><a href="#tt">Trinidad and Tobago, fifteen days after the warning</a></li>
+    <li><span>05</span><a href="#calls">Checking this series' calls</a></li>
+    <li><span>06</span><a href="#do">What to do before Christmas, and after</a></li>
+    <li><span>07</span><a href="#method">Sources, method and the incident list</a></li>
+  </ol>
+  <p class="note" style="margin-top:18px">Scope. This report draws only on published sources read on 17 December 2026. Nothing was scanned or tested, no method of attack is described, and no technical weakness of any named system is reported. Where a claim rests on a search summary and not on the page itself, the text says so.</p>
+</section>
+
+<section id="week">
+  <p class="eyebrow">01 · The record</p>
+  <h2>Six days in hacking</h2>
+  <p class="lede">The week had one main cause and many victims. The cause was a single flaw in software that sits on a very large number of public-facing servers. What made it different from earlier years was how quickly, and by how many hands, it was put to use.</p>
+
+  <ol class="timeline">
+    <li><time>11 Dec</time><div><h4>Maryland declares a state of emergency over cyberattacks</h4><p>The state's unemployment portal is forced offline. The governor describes a coordinated AI-driven campaign against benefit systems in at least 17 states. The same day the US President signs a security memorandum ordering more use of AI in federal defence and better incident reporting.<sup class="ref"><a href="#src-5" aria-label="Source 5">5</a>,<a href="#src-22" aria-label="Source 22">22</a></sup> Canada's bank regulator tells banks to “immediately accelerate” their move to new encryption, and about 300 cryptographers publish a letter asking the AI laboratories for access to their models.<sup class="ref"><a href="#src-23" aria-label="Source 23">23</a>,<a href="#src-24" aria-label="Source 24">24</a></sup></p></div></li>
+    <li><time>12 Dec</time><div><h4>Social Security cuts its links to the states</h4><p>The agency suspends data connections with state unemployment systems “to ensure that no cyber incident can penetrate beyond its origination”. Officials say seven states shut their systems down entirely.<sup class="ref"><a href="#src-5" aria-label="Source 5">5</a></sup> A security firm puts the Microsoft flaw's toll at 3,395 servers in 3,066 organisations.<sup class="ref"><a href="#src-2" aria-label="Source 2">2</a></sup></p></div></li>
+    <li><time>13 Dec</time><div><h4>The head of Anthropic speaks on television</h4><p>He says his company found the mathematical weaknesses in “roughly September”, that other laboratories found them about two months later, and that he expects Chinese models to find them within 6 to 12 months. He also says, “We have not broken the cryptography.”<sup class="ref"><a href="#src-15" aria-label="Source 15">15</a></sup> In Nebraska, an attack takes down phones and computers across the city of Omaha and its county.<sup class="ref"><a href="#src-25" aria-label="Source 25">25</a></sup></p></div></li>
+    <li><time>14 Dec</time><div><h4>About 80 US government bodies are named in an attacker's records</h4><p>They include NASA, the Department of Energy, the National Park Service and the Patent Office, according to a review of the data by Reuters relayed by other outlets.<sup class="ref"><a href="#src-2" aria-label="Source 2">2</a>,<a href="#src-26" aria-label="Source 26">26</a></sup> Australia's largest supermarket group reports about A$180 million of lost sales after two attacks.<sup class="ref"><a href="#src-27" aria-label="Source 27">27</a></sup> Police in several countries announce they have disrupted the Akira ransomware group.<sup class="ref"><a href="#src-28" aria-label="Source 28">28</a></sup></p></div></li>
+    <li><time>15 Dec</time><div><h4>Missouri declares an emergency; Virginia calls out the National Guard</h4><p>At least seven states' benefit portals still have functions unavailable.<sup class="ref"><a href="#src-6" aria-label="Source 6">6</a>,<a href="#src-29" aria-label="Source 29">29</a></sup> The Bank of Canada's governor is reported advising households to keep cash. US bank regulators tell the Senate the move to new encryption “needs to speed up dramatically” and give no date.<sup class="ref"><a href="#src-12" aria-label="Source 12">12</a>,<a href="#src-30" aria-label="Source 30">30</a></sup> Germany's cyber agency says AI-driven mathematics could weaken today's encryption without a quantum computer.<sup class="ref"><a href="#src-31" aria-label="Source 31">31</a></sup></p></div></li>
+    <li><time>16 Dec</time><div><h4>The Justice Department confirms a breach; Switzerland and the EU issue warnings</h4><p>A legacy emergency-notification system at the department was entered through the same Microsoft flaw.<sup class="ref"><a href="#src-2" aria-label="Source 2">2</a></sup> Switzerland's cyber agency reports 101 attacks on critical-infrastructure operators in two weeks and says response teams are “increasingly reaching the limits of their capacity”.<sup class="ref"><a href="#src-32" aria-label="Source 32">32</a></sup> The EU's own response team warns that the holiday break favours attackers.<sup class="ref"><a href="#src-33" aria-label="Source 33">33</a></sup> Trinidad and Tobago's securities regulator issues a scam alert.<sup class="ref"><a href="#src-20" aria-label="Source 20">20</a></sup></p></div></li>
+    <li><time>17 Dec</time><div><h4>Security chiefs describe themselves as exhausted</h4><p>A technology news site interviews nearly a dozen heads of security who call the volume unprecedented and do not think the peak has passed.<sup class="ref"><a href="#src-34" aria-label="Source 34">34</a></sup> Bitcoin, which touched US$42,450 the day before, trades near US$45,700.<sup class="ref"><a href="#src-35" aria-label="Source 35">35</a>,<a href="#src-36" aria-label="Source 36">36</a></sup></p></div></li>
+  </ol>
+
+  <h3>The flaw of the week</h3>
+  <p>Microsoft released a fix on 8 December for a flaw in its web-server software. The press nicknamed it “NemesIIS”. Attacks on servers that had not yet installed the fix began within a day.<sup class="ref"><a href="#src-37" aria-label="Source 37">37</a></sup> By 12 December one firm had counted 3,395 affected servers at 3,066 organisations; another handled 1,600 servers at 1,200 of its own customers between 8 and 13 December.<sup class="ref"><a href="#src-1" aria-label="Source 1">1</a>,<a href="#src-2" aria-label="Source 2">2</a></sup> On 15 December Microsoft confirmed that a self-spreading program was using the flaw to move from one server to the next without anyone directing it. In one documented case ransomware began running 57 seconds after the intruder got in.<sup class="ref"><a href="#src-1" aria-label="Source 1">1</a></sup> The US cyber agency added the flaw to its list of those under active attack and marked it as used by ransomware gangs.<sup class="ref"><a href="#src-1" aria-label="Source 1">1</a>,<a href="#src-38" aria-label="Source 38">38</a></sup></p>
+  <p>Trinidad and Tobago's national response team issued an advisory on this flaw on 9 December, the day after the fix. That was prompt, and it is the last thing the team has published.<sup class="ref"><a href="#src-21" aria-label="Source 21">21</a></sup></p>
+
+  <h3>Governments under pressure</h3>
+  <p>The attacks on US unemployment systems were already known on 11 December. What followed was a step up. Maryland's governor declared a state of emergency that day and Missouri's did so on the 15th. Virginia mobilised National Guard specialists after eight systems at four agencies were hit; its unemployment platform was targeted but not entered.<sup class="ref"><a href="#src-6" aria-label="Source 6">6</a>,<a href="#src-29" aria-label="Source 29">29</a></sup> The federal Social Security Administration cut its connections to state systems as a firebreak, which slowed identity checks for new claims.<sup class="ref"><a href="#src-5" aria-label="Source 5">5</a></sup> Nine state health-insurance marketplaces went dark from 10 December after a possible attack on a shared supplier, according to a press summary that could not be opened at source.<sup class="ref"><a href="#src-39" aria-label="Source 39">39</a></sup></p>
+  <p>Elsewhere the pattern was the same. Australia logged at least 30 organisations hit in two weeks, 14 of them between 13 and 16 December, and the prime minister spoke of “a sharp global surge in cyber hacks using AI”.<sup class="ref"><a href="#src-7" aria-label="Source 7">7</a></sup> The Czech prime minister called the attack on his interior ministry a “systemic failure” after officials traced the entry point to an account whose password had not been changed since 2014; full recovery may take months, and he noted that banks rely on some of the affected state systems.<sup class="ref"><a href="#src-40" aria-label="Source 40">40</a></sup> Ghana's limits on bank withdrawals and transfers, imposed on 29 November, were still in place on the latest account found.<sup class="ref"><a href="#src-41" aria-label="Source 41">41</a></sup></p>
+
+  <div class="aside">
+    <h4>The lesson in the Czech case</h4>
+    <p>Nothing about it was new or clever. An old account, an old password and three months of logs. Most of what is filling the trackers this month is of that kind. The change is that finding such gaps used to take a skilled person days and now takes a rented program minutes. A country does not need to be an interesting target any more. It only needs to be reachable.</p>
+  </div>
+
+  <h3>The count</h3>
+  <p>This series uses the same three measures each time so that they can be compared. All three rose.</p>
+
+  <figure class="fig">
+    <h4>In sixteen days December passed every month of the year except November</h4>
+    <p class="sub">Entries per month in 2026 on one independent tracker of publicly reported cyber incidents. December covers 1 to 16 December only.</p>
+    <ul class="legend">
+      <li><span class="key sq kn"></span>Full month</li>
+      <li><span class="key sq k1"></span>1 to 16 December</li>
+    </ul>
+    <div class="plot"><svg viewBox="0 0 980 280" role="img" class="chart cols" aria-label="Publicly reported cyber incidents per month in 2026 on one tracker">
+<line x1="44" x2="964" y1="246.0" y2="246.0" class="grid"/>
+<text x="36" y="250.0" class="tick" text-anchor="end">0</text>
+<line x1="44" x2="964" y1="200.4" y2="200.4" class="grid"/>
+<text x="36" y="204.4" class="tick" text-anchor="end">100</text>
+<line x1="44" x2="964" y1="154.8" y2="154.8" class="grid"/>
+<text x="36" y="158.8" class="tick" text-anchor="end">200</text>
+<line x1="44" x2="964" y1="109.2" y2="109.2" class="grid"/>
+<text x="36" y="113.2" class="tick" text-anchor="end">300</text>
+<line x1="44" x2="964" y1="63.6" y2="63.6" class="grid"/>
+<text x="36" y="67.6" class="tick" text-anchor="end">400</text>
+<line x1="44" x2="964" y1="18.0" y2="18.0" class="grid"/>
+<text x="36" y="22.0" class="tick" text-anchor="end">500</text>
+<path d="M69.3,246 v-8.3 a4,4 0 0 1 4,-4 h18.0 a4,4 0 0 1 4,4 v8.3 z" class="bar" tabindex="0" data-tip="January 2026: 27 publicly reported incidents"/>
+<text x="82.3" y="262" class="tick" text-anchor="middle">Jan</text>
+<text x="82.3" y="227.7" class="barval" text-anchor="middle">27</text>
+<path d="M146.0,246 v-10.6 a4,4 0 0 1 4,-4 h18.0 a4,4 0 0 1 4,4 v10.6 z" class="bar" tabindex="0" data-tip="February 2026: 32 publicly reported incidents"/>
+<text x="159.0" y="262" class="tick" text-anchor="middle">Feb</text>
+<text x="159.0" y="225.4" class="barval" text-anchor="middle">32</text>
+<path d="M222.7,246 v-14.2 a4,4 0 0 1 4,-4 h18.0 a4,4 0 0 1 4,4 v14.2 z" class="bar" tabindex="0" data-tip="March 2026: 40 publicly reported incidents"/>
+<text x="235.7" y="262" class="tick" text-anchor="middle">Mar</text>
+<text x="235.7" y="221.8" class="barval" text-anchor="middle">40</text>
+<path d="M299.3,246 v-12.9 a4,4 0 0 1 4,-4 h18.0 a4,4 0 0 1 4,4 v12.9 z" class="bar" tabindex="0" data-tip="April 2026: 37 publicly reported incidents"/>
+<text x="312.3" y="262" class="tick" text-anchor="middle">Apr</text>
+<text x="312.3" y="223.1" class="barval" text-anchor="middle">37</text>
+<path d="M376.0,246 v-14.2 a4,4 0 0 1 4,-4 h18.0 a4,4 0 0 1 4,4 v14.2 z" class="bar" tabindex="0" data-tip="May 2026: 40 publicly reported incidents"/>
+<text x="389.0" y="262" class="tick" text-anchor="middle">May</text>
+<text x="389.0" y="221.8" class="barval" text-anchor="middle">40</text>
+<path d="M452.7,246 v-16.5 a4,4 0 0 1 4,-4 h18.0 a4,4 0 0 1 4,4 v16.5 z" class="bar" tabindex="0" data-tip="June 2026: 45 publicly reported incidents"/>
+<text x="465.7" y="262" class="tick" text-anchor="middle">Jun</text>
+<text x="465.7" y="219.5" class="barval" text-anchor="middle">45</text>
+<path d="M529.3,246 v-26.1 a4,4 0 0 1 4,-4 h18.0 a4,4 0 0 1 4,4 v26.1 z" class="bar" tabindex="0" data-tip="July 2026: 66 publicly reported incidents"/>
+<text x="542.3" y="262" class="tick" text-anchor="middle">Jul</text>
+<text x="542.3" y="209.9" class="barval" text-anchor="middle">66</text>
+<path d="M606.0,246 v-33.4 a4,4 0 0 1 4,-4 h18.0 a4,4 0 0 1 4,4 v33.4 z" class="bar" tabindex="0" data-tip="August 2026: 82 publicly reported incidents"/>
+<text x="619.0" y="262" class="tick" text-anchor="middle">Aug</text>
+<text x="619.0" y="202.6" class="barval" text-anchor="middle">82</text>
+<path d="M682.7,246 v-68.0 a4,4 0 0 1 4,-4 h18.0 a4,4 0 0 1 4,4 v68.0 z" class="bar" tabindex="0" data-tip="September 2026: 158 publicly reported incidents"/>
+<text x="695.7" y="262" class="tick" text-anchor="middle">Sep</text>
+<text x="695.7" y="168.0" class="barval" text-anchor="middle">158</text>
+<path d="M759.3,246 v-146.0 a4,4 0 0 1 4,-4 h18.0 a4,4 0 0 1 4,4 v146.0 z" class="bar" tabindex="0" data-tip="October 2026: 329 publicly reported incidents"/>
+<text x="772.3" y="262" class="tick" text-anchor="middle">Oct</text>
+<text x="772.3" y="90.0" class="barval" text-anchor="middle">329</text>
+<path d="M836.0,246 v-218.5 a4,4 0 0 1 4,-4 h18.0 a4,4 0 0 1 4,4 v218.5 z" class="bar" tabindex="0" data-tip="November 2026: 488 publicly reported incidents"/>
+<text x="849.0" y="262" class="tick" text-anchor="middle">Nov</text>
+<text x="849.0" y="17.5" class="barval" text-anchor="middle">488</text>
+<path d="M912.7,246 v-168.4 a4,4 0 0 1 4,-4 h18.0 a4,4 0 0 1 4,4 v168.4 z" class="bar hl" tabindex="0" data-tip="December 2026: 378 publicly reported incidents (1 to 16 December only)"/>
+<text x="925.7" y="262" class="tick" text-anchor="middle">Dec</text>
+<text x="925.7" y="67.6" class="barval" text-anchor="middle">378</text>
+<line x1="44" x2="964" y1="246" y2="246" class="axis"/>
+</svg></div>
+    <figcaption>The tracker lists what became public, in the languages and countries its editor follows, and it back-fills as disclosures arrive. When read on 11 December it showed 143 entries for 1 to 10 December; the same ten days now show roughly twice that. Rising attention to the subject may account for some of the increase. Source: KonBriefing, read and counted by the author on 17 December 2026.<sup class="ref"><a href="#src-3" aria-label="Source 3">3</a></sup></figcaption>
+  </figure>
+
+  <div class="tablewrap"><table>
+    <thead><tr><th>Measure</th><th>November</th><th>December so far</th><th>Reading</th></tr></thead>
+    <tbody>
+      <tr><td>Publicly reported incidents (one tracker)</td><td class="num">488, about 16 a day</td><td class="num">378 in 16 days, about 24 a day</td><td>Running about 45% above November's daily pace, with back-filling still to come.<sup class="ref"><a href="#src-3" aria-label="Source 3">3</a></sup></td></tr>
+      <tr><td>Victims named on extortion leak sites</td><td class="num">1,216, about 40 a day</td><td class="num">1,085 in 16 days, about 68 a day</td><td>The last six days ran at about 71 a day. These are criminals' own claims.<sup class="ref"><a href="#src-4" aria-label="Source 4">4</a></sup></td></tr>
+      <tr><td>Attacks reported by Swiss critical-infrastructure operators</td><td class="num">82 (October: 47)</td><td class="num">101 in two weeks</td><td>A legal duty to report within 24 hours makes this the cleanest official series found.<sup class="ref"><a href="#src-32" aria-label="Source 32">32</a></sup></td></tr>
+      <tr><td>Flaws added to the US list of those under active attack</td><td class="num">–</td><td class="num">25 since 11 December</td><td>Including 22 in a single batch, which one outlet's headline calls a record.<sup class="ref"><a href="#src-38" aria-label="Source 38">38</a>,<a href="#src-42" aria-label="Source 42">42</a></sup></td></tr>
+    </tbody>
+  </table></div>
+
+  <figure class="fig">
+    <h4>Extortion gangs are naming about 70 victims a day, up from 40 in November</h4>
+    <p class="sub">Victims posted on ransomware and extortion leak sites per day, by date posted.</p>
+    <ul class="legend">
+      <li><span class="key sq kn"></span>October and November</li>
+      <li><span class="key sq k1"></span>December</li>
+    </ul>
+    <div class="plot narrow"><svg viewBox="0 0 760 134" role="img" class="chart hbars">
+<text x="160" y="16.0" class="barlab" text-anchor="end">October</text>
+<path d="M170,3 h195.8 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-195.8 z" class="bar" tabindex="0" data-tip="October 2026: 991 victims posted, 32.0 a day"/>
+<text x="377.8" y="16.0" class="barval">32.0 a day</text>
+<text x="160" y="48.0" class="barlab" text-anchor="end">November</text>
+<path d="M170,35 h249.3 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-249.3 z" class="bar" tabindex="0" data-tip="November 2026: 1,216 victims posted, 40.5 a day"/>
+<text x="431.3" y="48.0" class="barval">40.5 a day</text>
+<text x="160" y="80.0" class="barlab" text-anchor="end">1 to 10 December</text>
+<path d="M170,67 h407.2 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-407.2 z" class="bar hl" tabindex="0" data-tip="1 to 10 December 2026: 658 victims posted, 65.8 a day"/>
+<text x="589.2" y="80.0" class="barval">65.8 a day</text>
+<text x="160" y="112.0" class="barlab" text-anchor="end">11 to 16 December</text>
+<path d="M170,99 h440.8 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-440.8 z" class="bar hl" tabindex="0" data-tip="11 to 16 December 2026: 427 victims posted, 71.2 a day"/>
+<text x="622.8" y="112.0" class="barval">71.2 a day</text>
+<line x1="170" x2="170" y1="0" y2="134" class="axis"/>
+</svg></div>
+    <figcaption>A leak-site posting is a criminal group's claim that it has stolen data from the named organisation. Some claims are false or recycled, and victims who pay are never posted. The site revises dates, so earlier months differ slightly from the last report. Source: Ransomware.live records, counted by the author on 17 December 2026.<sup class="ref"><a href="#src-4" aria-label="Source 4">4</a></sup></figcaption>
+  </figure>
+
+  <figure class="fig">
+    <h4>Swiss critical-infrastructure operators reported more attacks in two weeks than in all of November</h4>
+    <p class="sub">Attacks reported to Switzerland's National Cyber Security Centre by operators of critical infrastructure, who must report within 24 hours.</p>
+    <div class="plot narrow"><svg viewBox="0 0 760 102" role="img" class="chart hbars">
+<text x="160" y="16.0" class="barlab" text-anchor="end">October</text>
+<path d="M170,3 h209.6 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-209.6 z" class="bar" tabindex="0" data-tip="October 2026: 47 attacks reported"/>
+<text x="391.6" y="16.0" class="barval">47</text>
+<text x="160" y="48.0" class="barlab" text-anchor="end">November</text>
+<path d="M170,35 h368.7 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-368.7 z" class="bar" tabindex="0" data-tip="November 2026: 82 attacks reported"/>
+<text x="550.7" y="48.0" class="barval">82</text>
+<text x="160" y="80.0" class="barlab" text-anchor="end">1 to 14 December</text>
+<path d="M170,67 h455.1 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-455.1 z" class="bar hl" tabindex="0" data-tip="First two weeks of December 2026: 101 attacks reported"/>
+<text x="637.1" y="80.0" class="barval">101</text>
+<line x1="170" x2="170" y1="0" y2="102" class="axis"/>
+</svg></div>
+    <figcaption>The agency said November was already more than twice the monthly average. It also said that none of the attacks caused an outage by itself; services were interrupted only where operators took systems offline as a precaution. Source: Swiss NCSC announcement of 16 December, as reported by The Record.<sup class="ref"><a href="#src-32" aria-label="Source 32">32</a></sup></figcaption>
+  </figure>
+
+  <h3>How much of it is AI</h3>
+  <p>The last report said the honest answer was “a growing share, measured badly”. The measurements improved this week because several attackers left their own records exposed. Each figure below comes from a firm that sells security services, and each defines its terms its own way.</p>
+
+  <div class="tablewrap"><table>
+    <thead><tr><th>Who measured</th><th>What they found</th><th>Kind of evidence</th></tr></thead>
+    <tbody>
+      <tr><td>Three security firms, and Reuters</td><td>One Chinese-speaking operator used a free AI attack tool to reach at least 80 US government websites in under 13 hours on 9 and 10 December: seven federal agencies, three federal courts, ten state agencies and 45 municipal bodies.<sup class="ref"><a href="#src-8" aria-label="Source 8">8</a>,<a href="#src-9" aria-label="Source 9">9</a></sup></td><td><span class="pill good"><i></i>Attacker's own logs</span></td></tr>
+      <tr><td>ReliaQuest</td><td>AI attack tools were behind one in three of the “critical” incidents it investigated from September to November. It also calls the best-known tool “noisy”, meaning it leaves traces.<sup class="ref"><a href="#src-10" aria-label="Source 10">10</a></sup></td><td><span class="pill part"><i></i>One firm's caseload</span></td></tr>
+      <tr><td>Group-IB</td><td>AI-run intrusions reached 54 financial organisations from August to early December, against one in the first half of the year. Six banks and nine payment firms are confirmed compromised. Servers running such tools numbered 12,491, up 86% in a month.<sup class="ref"><a href="#src-11" aria-label="Source 11">11</a></sup></td><td><span class="pill part"><i></i>One firm's caseload</span></td></tr>
+      <tr><td>NCC Group</td><td>One group that leans heavily on AI tools made 319 ransomware claims in November, 24% of the total.<sup class="ref"><a href="#src-43" aria-label="Source 43">43</a></sup></td><td><span class="pill late"><i></i>Criminals' claims</span></td></tr>
+      <tr><td>Microsoft</td><td>An attacker used an AI tool to breach the service that delivers updates for a German engine-diagnostics program, sending a password stealer to more than 1,000 devices. Microsoft gives “lower confidence” on which tool.<sup class="ref"><a href="#src-44" aria-label="Source 44">44</a></sup></td><td><span class="pill good"><i></i>Investigator's finding</span></td></tr>
+      <tr><td>Swiss cyber agency</td><td>“At least part of the current volume” comes from AI agents using free tools on known flaws. It does not count AI use systematically.<sup class="ref"><a href="#src-32" aria-label="Source 32">32</a></sup></td><td><span class="pill part"><i></i>Official judgment</span></td></tr>
+      <tr><td>This report's own list</td><td>Of 81 incidents looked at individually, a victim, investigator or official said AI was used in 10. It was suspected in 3 more. In 68 nothing was said either way.</td><td><span class="pill flat"><i></i>Reading list, not a census</span></td></tr>
+    </tbody>
+  </table></div>
+
+  <p>Group-IB's cost figure deserves a line of its own. It found one operator who attacked ten companies in two weeks for between US$700 and US$1,500 of rented computing.<sup class="ref"><a href="#src-11" aria-label="Source 11">11</a></sup> That is the economics behind the charts above.</p>
+
+  <h3>What it looked like in finance</h3>
+  <p>Financial firms were hit often and mostly in the same two ways: customer data taken, or a supplier breached. Reuters summed it up on 14 December: “Financial firms worldwide are facing a wave of cyberattacks, as advanced AI tools make it easier for hackers to identify software vulnerabilities, accelerate attacks and target a broader range of companies.”<sup class="ref"><a href="#src-45" aria-label="Source 45">45</a></sup></p>
+
+  <div class="tablewrap"><table>
+    <thead><tr><th>Reported</th><th>Who</th><th>What happened</th></tr></thead>
+    <tbody>
+      <tr><td class="when">11 Dec</td><td>Ryanair, Jet2 and Virgin Atlantic, through a payment provider (UK)</td><td>About 500,000 Ryanair passengers' details taken from the provider's database. Ryanair stopped using it.<sup class="ref"><a href="#src-46" aria-label="Source 46">46</a></sup></td></tr>
+      <tr><td class="when">11 Dec</td><td>Principal Financial (US)</td><td>Retirement customers locked out for more than a week after an attack found on 2 December.<sup class="ref"><a href="#src-47" aria-label="Source 47">47</a></sup></td></tr>
+      <tr><td class="when">14 Dec</td><td>HyperJar, through its card processor (UK)</td><td>Names, addresses and card numbers of adults and children exposed. Card payments and transfers paused.<sup class="ref"><a href="#src-48" aria-label="Source 48">48</a></sup></td></tr>
+      <tr><td class="when">14–15 Dec</td><td>Athene, MetLife, Allstate (US insurers)</td><td>Two disclosed data exposure in regulatory filings. Allstate said it believes AI-driven attacks caused its service disruptions since mid-November.<sup class="ref"><a href="#src-49" aria-label="Source 49">49</a>,<a href="#src-45" aria-label="Source 45">45</a>,<a href="#src-2" aria-label="Source 2">2</a></sup></td></tr>
+      <tr><td class="when">15 Dec</td><td>AJ Bell (UK investment platform)</td><td>An intruder accessed account information of a “very small proportion” of customers. It is the second UK investment platform in a week.<sup class="ref"><a href="#src-50" aria-label="Source 50">50</a></sup></td></tr>
+      <tr><td class="when">15 Dec</td><td>Several Philippine banks and wallets</td><td>Apps and transfers failed on a payday. No attack was confirmed; one bank blamed a third-party provider and made customers whole at its own cost.<sup class="ref"><a href="#src-51" aria-label="Source 51">51</a></sup></td></tr>
+      <tr><td class="when">10 Dec on</td><td>Caixa Econômica Federal (Brazil's state bank)</td><td>Internal systems switched off as a month-long intrusion widened. The bank says no financial loss was found.<sup class="ref"><a href="#src-52" aria-label="Source 52">52</a></sup></td></tr>
+      <tr><td class="when">Ongoing</td><td>Bank of Ghana</td><td>Withdrawal and transfer limits of 29 November still in force on the latest account found.<sup class="ref"><a href="#src-41" aria-label="Source 41">41</a></sup></td></tr>
+    </tbody>
+  </table></div>
+
+  <p><strong>What did not happen matters as much.</strong> No disruptive attack on a central bank, a national payment system or a stock exchange was found for 11 to 17 December. No power or water supply was cut by an attack; two energy companies, in Switzerland and Australia, were breached without any effect on supply. The US Federal Reserve said it “had not experienced an AI-linked cyberattack”.<sup class="ref"><a href="#src-53" aria-label="Source 53">53</a></sup> One headline dated 17 December referring to an outage at the Federal Reserve's payment service could not be opened or confirmed anywhere else and is not relied on here.</p>
+
+  <h3>Push-back from defenders and police</h3>
+  <ul>
+    <li><strong>Arrests and seizures.</strong> An international operation disrupted more than 300 servers and domains used by the Akira ransomware group and seized about US$3 million. A suspected operator of another group was arrested in Morocco.<sup class="ref"><a href="#src-28" aria-label="Source 28">28</a>,<a href="#src-54" aria-label="Source 54">54</a></sup> No arrest tied to the free AI attack tools themselves was found.</li>
+    <li><strong>Stronger tools for defenders.</strong> Google released a security-focused AI model on 16 December, limited to vetted governments, operators of critical infrastructure and security firms.<sup class="ref"><a href="#src-55" aria-label="Source 55">55</a></sup></li>
+    <li><strong>The courts.</strong> Four US states sued eight AI developers, including OpenAI, Anthropic, Google and three Chinese makers of freely downloadable models, over a lack of safeguards.<sup class="ref"><a href="#src-56" aria-label="Source 56">56</a></sup></li>
+    <li><strong>Decoys work.</strong> One research group found that attacking AI agents are easily led off course by fake targets, which buys defenders time.<sup class="ref"><a href="#src-57" aria-label="Source 57">57</a></sup></li>
+  </ul>
+
+  <h3>The sceptics</h3>
+  <p>No source was found saying the wave is easing. The sceptics argue about cost and skill, not about numbers.</p>
+  <ul>
+    <li><strong>The losses have not followed the counts.</strong> A firm that studies cyber-insurance records found that of 409,080 published software flaws only 625 show up in loss records, and that the number of costly ones “only crept up”. Its chief executive says attackers “often seem to grab data” without causing much downtime or a large bill. The firm notes that insurance records run late.<sup class="ref"><a href="#src-58" aria-label="Source 58">58</a></sup></li>
+    <li><strong>Nothing has broken by force.</strong> The Swiss agency says no attack caused an outage by itself, and that attackers are using known flaws, not new techniques.<sup class="ref"><a href="#src-32" aria-label="Source 32">32</a></sup></li>
+    <li><strong>Attribution is loose.</strong> Microsoft is unsure which tool was used in the case it reported. Several victims who blame AI have published no evidence. A cause was not given for most of the 81 incidents in this report's list.</li>
+  </ul>
+  <p>These points are fair. They do not help an institution that is one of the 3,066.</p>
+</section>
+
+<section id="money">
+  <p class="eyebrow">02 · Finance</p>
+  <h2>What the people who run the money are saying</h2>
+  <p class="lede">Regulators did two different things this week. On hacking, several spoke directly to the public for the first time. On encryption, they told banks to hurry and declined to say by when.</p>
+
+  <h3>On hacking: plain words to households</h3>
+  <ul>
+    <li><strong>Canada.</strong> The Governor of the Bank of Canada, speaking on 15 December alongside the Bank's financial stability report, was reported saying “there are probably going to be some more incidents. There are going to be outages, and so people should make sure they're prepared for that”, and “I would recommend you keep some cash on hand.”<sup class="ref"><a href="#src-12" aria-label="Source 12">12</a>,<a href="#src-59" aria-label="Source 59">59</a></sup> These words come from a news summary; the Bank's own pages could not be opened, and one account reads his prepared text differently, so the remark was probably made in answer to a question. The Bank also warned that rushing software updates can itself cause failures.<sup class="ref"><a href="#src-60" aria-label="Source 60">60</a></sup></li>
+    <li><strong>Britain.</strong> The Prime Minister said he worried about “the financial sector where a bank has a situation where people can't withdraw their money”, and that such an incident could be “potentially months, possibly weeks, away”. He said Britain had more cyberattacks in November alone than in the six months before. The Bank of England is to run an exercise this month on several AI-assisted incidents happening at once.<sup class="ref"><a href="#src-13" aria-label="Source 13">13</a>,<a href="#src-59" aria-label="Source 59">59</a></sup></li>
+    <li><strong>The United States.</strong> The Federal Reserve's head of supervision said on 16 December, “We are seeing an increased frequency of SI-enhanced cybersecurity events, creating the potential for disruptions to business activity.” “SI” is the Federal Reserve's shorthand for advanced AI.<sup class="ref"><a href="#src-53" aria-label="Source 53">53</a>,<a href="#src-61" aria-label="Source 61">61</a></sup> The head of the national bank regulator told the Senate that “banks are in a process of remediating, in some cases, a half-century worth of software bugs”.<sup class="ref"><a href="#src-30" aria-label="Source 30">30</a></sup></li>
+    <li><strong>New Zealand</strong> had already suggested, on 11 December, keeping a second account at another institution. That was in the last report.</li>
+  </ul>
+
+  <div class="aside">
+    <h4>Speed is now a risk of its own</h4>
+    <p>Three senior voices said the same thing in different words. The head of JPMorgan, explaining a recent outage that “had nothing to do with cyber”: “right now most of us are making changes in systems at 10 times the pace as before. And therefore, all things being equal, you're going to make 10 times more errors.” The head of Standard Chartered said there is no longer time to test fixes the way banks used to. The Bank of Canada said rushed updates create new problems.<sup class="ref"><a href="#src-53" aria-label="Source 53">53</a>,<a href="#src-13" aria-label="Source 13">13</a>,<a href="#src-60" aria-label="Source 60">60</a></sup> Expect more bank outages in 2027 that are not attacks at all. No outage this week was publicly blamed on a certificate or encryption change.</p>
+  </div>
+
+  <h3>On encryption: hurry, with no date</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>When</th><th>Who</th><th>What they said or did</th><th>New date?</th></tr></thead>
+    <tbody>
+      <tr><td class="when">11 Dec</td><td>Canada's bank regulator (OSFI)</td><td>A letter telling banks and insurers to “immediately accelerate their transition to post-quantum cryptography”, with roadmaps that cover “third-party dependencies”. It tells them to watch for “potential revisions” to national timetables.<sup class="ref"><a href="#src-23" aria-label="Source 23">23</a></sup></td><td><span class="pill miss"><i></i>No</span></td></tr>
+      <tr><td class="when">11 Dec</td><td>Central Bank of the UAE</td><td>All regulated firms to list where they use encryption and assess their exposure.<sup class="ref"><a href="#src-62" aria-label="Source 62">62</a></sup></td><td><span class="pill miss"><i></i>No</span></td></tr>
+      <tr><td class="when">15 Dec</td><td>US bank regulators, at the Senate</td><td>The head of the deposit insurer: “the transition to post-quantum needs to speed up dramatically.” Senators asked for a timeline and did not get one. The Federal Reserve's written testimony does not mention encryption at all.<sup class="ref"><a href="#src-30" aria-label="Source 30">30</a>,<a href="#src-63" aria-label="Source 63">63</a>,<a href="#src-61" aria-label="Source 61">61</a></sup></td><td><span class="pill miss"><i></i>No</span></td></tr>
+      <tr><td class="when">15 Dec</td><td>Germany's cyber agency</td><td>If AI makes further progress, timetables drawn up with quantum computers in mind would have to be shortened considerably. Where a fast move is not possible, use longer keys in the meantime.<sup class="ref"><a href="#src-31" aria-label="Source 31">31</a></sup></td><td><span class="pill miss"><i></i>No</span></td></tr>
+      <tr><td class="when">7 Dec</td><td>Germany's financial regulator</td><td>A management-approved plan from each firm by 30 June 2027. This remains the only new date from a financial regulator.<sup class="ref"><a href="#src-64" aria-label="Source 64">64</a></sup></td><td><span class="pill good"><i></i>Yes</span></td></tr>
+      <tr><td class="when">Pending</td><td>US standards body (NIST)</td><td>The “revised and more aggressive” timetable promised on 3 December has not been published.<sup class="ref"><a href="#src-65" aria-label="Source 65">65</a>,<a href="#src-66" aria-label="Source 66">66</a></sup></td><td><span class="pill late"><i></i>Awaited</span></td></tr>
+    </tbody>
+  </table></div>
+  <p>One analyst who tracks these announcements across more than twenty countries put it this way: “Most regulators told organizations to go faster against dates they already had. The hard new deadlines came from browser makers, Apple, Microsoft, Cloudflare and a handful of governments.”<sup class="ref"><a href="#src-64" aria-label="Source 64">64</a></sup></p>
+  <p><strong>What Canada's letter means here.</strong> Three of the banks operating in Trinidad and Tobago have Canadian parents. The letter applies to those parents. It does not mention subsidiaries or foreign operations, and it sets no date. The last report expected Canada to publish a new timetable; it has not, and the binding part, formal standards the regulator says it will supervise against in 2027, is still to come.<sup class="ref"><a href="#src-23" aria-label="Source 23">23</a>,<a href="#src-67" aria-label="Source 67">67</a></sup> The Central Bank of Trinidad and Tobago remains the direct supervisor of the local banks.</p>
+
+  <h3>Cost and markets</h3>
+  <ul>
+    <li><strong>No new cost estimate appeared.</strong> The figure in circulation is still a consultancy's US$25 billion for a rushed move by the world's banks against about US$12 billion for a gradual one.</li>
+    <li><strong>Bank shares.</strong> US bank shares are about 22% below their August peak, and one account of a Financial Times report names cyber risk as one of the causes alongside interest rates.<sup class="ref"><a href="#src-63" aria-label="Source 63">63</a></sup></li>
+    <li><strong>Investors.</strong> In a Deutsche Bank survey of 410 investors, 55% named a major cyberattack or a break in digital security as the top risk to market stability in 2027.<sup class="ref"><a href="#src-59" aria-label="Source 59">59</a></sup></li>
+  </ul>
+</section>
+
+<section id="crypto">
+  <p class="eyebrow">03 · Encryption</p>
+  <h2>Encryption: the secret holds and the imitations arrive</h2>
+  <p class="lede">The core facts are the same as on 11 December. Two AI laboratories say they found weaknesses in the mathematics behind some widely used encryption. They have not said which, how bad, or how. No government or standards body added anything technical this week. What changed is at the edges.</p>
+
+  <h3>What is new</h3>
+  <ul>
+    <li><strong>A briefed company said the key point in writing.</strong> Cloudflare, which signed the industry statement and was in the briefings, wrote on 11 December: “These weaknesses, which were discovered by AI and then disclosed to the U.S. government, can be exploited without a quantum computer.” Until now that rested on press reports. It also said plainly that the stopgap everyone is moving to, a larger 384-bit curve, is “not post-quantum”. It buys margin, not safety for good.<sup class="ref"><a href="#src-14" aria-label="Source 14">14</a></sup></li>
+    <li><strong>The head of Anthropic gave dates and a limit.</strong> On US television on 13 December he said the company made its discoveries in “roughly September”, that “2 months later” other laboratories found the same, and that “6 to 12 months later, it will be discovered by Chinese models. And those models are often made openly available.” He also said: “We have not broken the cryptography … we've not rendered everything insecure.” Asked whether the company favoured public disclosure, he agreed only to disclosure that the weaknesses exist: “Not what they are.” These words are from a third-party transcript of the broadcast.<sup class="ref"><a href="#src-15" aria-label="Source 15">15</a></sup></li>
+    <li><strong>A price tag, second-hand.</strong> The New York Times reported on 9 December, from people at the 2 December briefing, that Anthropic's researchers estimated an attack “could cost hundreds of millions to billions of dollars”. Whether that is the cost for each key or a one-off was not reported. The last report missed this.<sup class="ref"><a href="#src-68" aria-label="Source 68">68</a></sup></li>
+    <li><strong>Cryptographers asked to be let in.</strong> About 300 researchers, including several of the field's founders, published a letter on 11 December calling on Anthropic and OpenAI to give the research community access to their best models “under narrow safeguards”, arguing that “restrictions that impede defenders can give attackers an advantage”.<sup class="ref"><a href="#src-24" aria-label="Source 24">24</a></sup> No public reply from either company was found.</li>
+    <li><strong>Germany's cyber agency joined in.</strong> Its notice of 15 December says AI-driven progress in mathematics could weaken RSA and elliptic curves without a quantum computer, that it sees no immediate widespread threat, and that the switch “has become more urgent” (the author's translation).<sup class="ref"><a href="#src-31" aria-label="Source 31">31</a></sup></li>
+    <li><strong>Two US states set their own rules.</strong> New York ordered ten large utilities to move their most critical systems to the new standards by 15 March 2027 and to prepare plans for running by hand. California told its agencies to retire outdated encryption. Both are known here only through a timeline kept by a security firm.<sup class="ref"><a href="#src-69" aria-label="Source 69">69</a></sup></li>
+    <li><strong>Still silent.</strong> The US standards body has not published the faster timetable it promised on 3 December. The US security agencies have said nothing since 2 to 4 December. The independent group of cryptographers set up to review the laboratories' findings has published on one other family of encryption and nothing on elliptic curves.<sup class="ref"><a href="#src-65" aria-label="Source 65">65</a>,<a href="#src-70" aria-label="Source 70">70</a></sup></li>
+  </ul>
+
+  <h3>The public papers are not the laboratories' method</h3>
+  <p>The confusing event of the week was a run of papers posted in public that claim new ways to attack elliptic-curve encryption. A researcher at Tsinghua University posted the main one on 15 December. He wrote that he produced it with an OpenAI model and that his account was banned that morning. A German professor posted an improvement the next day.<sup class="ref"><a href="#src-16" aria-label="Source 16">16</a>,<a href="#src-17" aria-label="Source 17">17</a>,<a href="#src-71" aria-label="Source 71">71</a></sup></p>
+  <p>These need to be read carefully, because headlines about them sounded like the break everyone is waiting for. They are not.</p>
+
+  <div class="versus">
+    <div class="dfn">
+      <p class="cap">What the papers say about themselves</p>
+      <h4>Slower than what already exists</h4>
+      <ul>
+        <li>The author calls it “a theoretical result”. For the 256-bit curves in everyday use his method needs roughly eight million times more work than the method known for decades.<sup class="ref"><a href="#src-16" aria-label="Source 16">16</a></sup></li>
+        <li>Other researchers put the true cost far higher still once hidden factors are counted. One long-standing Bitcoin cryptographer called it “giga galactic, not of practical use”.<sup class="ref"><a href="#src-71" aria-label="Source 71">71</a>,<a href="#src-72" aria-label="Source 72">72</a>,<a href="#src-73" aria-label="Source 73">73</a></sup></li>
+        <li>The repository says the elliptic-curve papers are “primarily AI-generated” and “await independent review”. The follow-up paper says: “None of this contribution has been checked and understood by any human.”<sup class="ref"><a href="#src-74" aria-label="Source 74">74</a>,<a href="#src-17" aria-label="Source 17">17</a></sup></li>
+        <li>The author himself: “Don't panic.”<sup class="ref"><a href="#src-71" aria-label="Source 71">71</a></sup></li>
+      </ul>
+    </div>
+    <div class="atk">
+      <p class="cap">Why people are uneasy anyway</p>
+      <h4>The direction, and the speed</h4>
+      <ul>
+        <li>One person with a commercial AI model produced it in four days. It is the fourth public paper of this kind since late October, on a problem that had seen little progress in forty years.<sup class="ref"><a href="#src-16" aria-label="Source 16">16</a>,<a href="#src-75" aria-label="Source 75">75</a></sup></li>
+        <li>A well-known computer scientist wrote that it is “likely … part (though perhaps only part)” of what the laboratories hold, and asked how little would need to improve for real systems to be in danger. A Bitcoin developer sees “no reason to think this is related” to what the laboratories disclosed.<sup class="ref"><a href="#src-76" aria-label="Source 76">76</a>,<a href="#src-71" aria-label="Source 71">71</a></sup></li>
+        <li>The author says the results give him “good reason to believe” the laboratories have “more efficient ways” they have not published.<sup class="ref"><a href="#src-16" aria-label="Source 16">16</a></sup></li>
+        <li>A maintainer of Bitcoin's core cryptographic code argued on 12 December that the real attack “could be worse than popular estimates suggest” and that its cost “need not scale with the number of keys”.<sup class="ref"><a href="#src-77" aria-label="Source 77">77</a></sup></li>
+      </ul>
+    </div>
+  </div>
+
+  <p><strong>One claim to treat with caution.</strong> On 16 December a researcher at the Ethereum Foundation said in a webinar that seven of its researchers had found a “much more devastating attack” on elliptic-curve encryption and were working out how to publish responsibly. He advised large institutions holding other people's digital assets to move funds whose keys are exposed “relatively soon”.<sup class="ref"><a href="#src-78" aria-label="Source 78">78</a>,<a href="#src-79" aria-label="Source 79">79</a></sup> There is no paper, no figure and no named curve. Two news outlets report the same remarks; nothing independent supports them. It is recorded here as a claim.</p>
+
+  <div class="tablewrap"><table>
+    <thead><tr><th>Status on 17 December</th><th>What</th><th>Source</th></tr></thead>
+    <tbody>
+      <tr><td><span class="pill good"><i></i>Confirmed by the labs</span></td><td>Weaknesses exist in the mathematics of some encryption in use. “We have not broken the cryptography.” Methods are withheld.</td><td>Joint statement of 5 December; television interview of 13 December.<sup class="ref"><a href="#src-15" aria-label="Source 15">15</a></sup></td></tr>
+      <tr><td><span class="pill good"><i></i>Stated by a briefed firm</span></td><td>No quantum computer is needed. The new post-quantum standards do not share the weakness.</td><td>Cloudflare, 11 December.<sup class="ref"><a href="#src-14" aria-label="Source 14">14</a></sup></td></tr>
+      <tr><td><span class="pill part"><i></i>Shown by actions</span></td><td>The 256-bit curve P-256 is the one being retired in a hurry. The 384-bit curve and larger RSA keys are being kept as stopgaps.</td><td>Browser, Windows and certificate-authority rules.<sup class="ref"><a href="#src-18" aria-label="Source 18">18</a>,<a href="#src-19" aria-label="Source 19">19</a>,<a href="#src-80" aria-label="Source 80">80</a></sup></td></tr>
+      <tr><td><span class="pill late"><i></i>Press, unnamed sources</span></td><td>An attack would cost hundreds of millions to billions of dollars.</td><td>New York Times, relayed.<sup class="ref"><a href="#src-68" aria-label="Source 68">68</a></sup></td></tr>
+      <tr><td><span class="pill late"><i></i>Public, unreviewed</span></td><td>AI-written papers describing attacks that are slower than existing ones at real key sizes.</td><td>Authors' own pages.<sup class="ref"><a href="#src-16" aria-label="Source 16">16</a>,<a href="#src-17" aria-label="Source 17">17</a></sup></td></tr>
+      <tr><td><span class="pill flat"><i></i>Claim, no evidence shown</span></td><td>An unpublished “much more devastating attack” held by seven researchers.</td><td>Webinar remarks, relayed.<sup class="ref"><a href="#src-78" aria-label="Source 78">78</a></sup></td></tr>
+      <tr><td><span class="pill miss"><i></i>Not seen</span></td><td>Any demonstrated break of a real key. Any forged certificate, stolen key or emptied wallet attributed to broken mathematics. Any published detail of the laboratories' method.</td><td>None found in any source read.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>The deadlines did not move</h3>
+  <p>Google clarified on 11 December that its rule applies only to certificates on the public web, not to private certificate systems that organisations run for themselves.<sup class="ref"><a href="#src-18" aria-label="Source 18">18</a></sup> Otherwise every date stands. The certificate authorities have each filed a plan with the browser makers, and none has asked for more time.<sup class="ref"><a href="#src-81" aria-label="Source 81">81</a>,<a href="#src-80" aria-label="Source 80">80</a>,<a href="#src-82" aria-label="Source 82">82</a></sup></p>
+
+  <div class="tablewrap"><table>
+    <thead><tr><th>Date</th><th>Who</th><th>What happens</th></tr></thead>
+    <tbody>
+      <tr><td class="when">Done</td><td>Sectigo, DigiCert, Google's certificate service</td><td>Sectigo moved all new elliptic-curve certificates to 384-bit authorities on 14 December. DigiCert removed its remaining exceptions on 9 December. Google's service shortened lifetimes so none of its affected certificates outlive 15 March.<sup class="ref"><a href="#src-83" aria-label="Source 83">83</a>,<a href="#src-80" aria-label="Source 80">80</a></sup></td></tr>
+      <tr><td class="when">6 Jan 2027</td><td>Amazon</td><td>Stops issuing certificates from P-256 authorities.<sup class="ref"><a href="#src-81" aria-label="Source 81">81</a></sup></td></tr>
+      <tr><td class="when">15 Jan 2027</td><td>Apple; Cloudflare</td><td>Apple's rule: P-256 authorities may no longer sign new certificates. Cloudflare finishes reissuing more than 100 million certificates.<sup class="ref"><a href="#src-14" aria-label="Source 14">14</a>,<a href="#src-84" aria-label="Source 84">84</a></sup></td></tr>
+      <tr><td class="when">3 Feb 2027</td><td>Amazon</td><td>Starts automatically replacing its customers' existing P-256 certificates.<sup class="ref"><a href="#src-81" aria-label="Source 81">81</a></sup></td></tr>
+      <tr><td class="when">23 Feb 2027</td><td>Microsoft</td><td>Windows removes trust in P-256 root authorities. This is the first date on which things can stop working.<sup class="ref"><a href="#src-19" aria-label="Source 19">19</a></sup></td></tr>
+      <tr><td class="when">15 Mar 2027</td><td>Chrome, Edge, Firefox, Apple</td><td>Browsers show a full-page warning for any affected certificate chain.<sup class="ref"><a href="#src-18" aria-label="Source 18">18</a>,<a href="#src-19" aria-label="Source 19">19</a></sup></td></tr>
+    </tbody>
+  </table></div>
+
+  <p>The size of the job is now visible. On 10 December about 3.53 million certificates signed by P-256 authorities would still have been valid after 15 March. Almost all of them, 98.6%, were Amazon's, mostly for its own cloud services.<sup class="ref"><a href="#src-81" aria-label="Source 81">81</a>,<a href="#src-84" aria-label="Source 84">84</a></sup> In November, 27.5% of all new web certificates were signed by a P-256 authority.<sup class="ref"><a href="#src-84" aria-label="Source 84">84</a></sup></p>
+  <p>The suppliers' own notices name where breakage is most likely, and it is worth repeating for any institution here. Sectigo: “If your systems rely on a specific root or intermediate CA, test the new chain before your next issuance or renewal.”<sup class="ref"><a href="#src-83" aria-label="Source 83">83</a></sup> Amazon warns of devices that cannot use the larger curve, listing “IoT devices, embedded systems, appliances with fixed trust stores, and custom TLS clients”, and of certificates that customers copied out and must redeploy by hand before 23 February.<sup class="ref"><a href="#src-81" aria-label="Source 81">81</a></sup> Google lists “holiday deployment constraints” as a risk.<sup class="ref"><a href="#src-80" aria-label="Source 80">80</a></sup> The permanent fix, a new kind of certificate built on post-quantum signatures, was still in testing on 16 December.<sup class="ref"><a href="#src-85" aria-label="Source 85">85</a></sup></p>
+
+  <h3>Markets</h3>
+  <figure class="fig">
+    <h4>Bitcoin slipped another 6% in the week and sits a quarter below its level before the warning</h4>
+    <p class="sub">Bitcoin price in US dollars at midnight UTC each day, 2 to 17 December 2026.</p>
+    <div class="plot"><svg viewBox="0 0 980 320" role="img" class="chart" aria-label="Bitcoin price at midnight UTC, 2 to 17 December 2026">
+<line x1="84" x2="884" y1="284.0" y2="284.0" class="grid"/>
+<text x="76" y="288.0" class="tick" text-anchor="end">US$40,000</text>
+<line x1="84" x2="884" y1="235.3" y2="235.3" class="grid"/>
+<text x="76" y="239.3" class="tick" text-anchor="end">US$44,000</text>
+<line x1="84" x2="884" y1="186.5" y2="186.5" class="grid"/>
+<text x="76" y="190.5" class="tick" text-anchor="end">US$48,000</text>
+<line x1="84" x2="884" y1="137.8" y2="137.8" class="grid"/>
+<text x="76" y="141.8" class="tick" text-anchor="end">US$52,000</text>
+<line x1="84" x2="884" y1="89.1" y2="89.1" class="grid"/>
+<text x="76" y="93.1" class="tick" text-anchor="end">US$56,000</text>
+<line x1="84" x2="884" y1="40.4" y2="40.4" class="grid"/>
+<text x="76" y="44.4" class="tick" text-anchor="end">US$60,000</text>
+<text x="84.0" y="302" class="tick" text-anchor="middle">2 Dec</text>
+<text x="137.3" y="302" class="tick" text-anchor="middle"></text>
+<text x="190.7" y="302" class="tick" text-anchor="middle"></text>
+<text x="244.0" y="302" class="tick" text-anchor="middle">5 Dec</text>
+<text x="297.3" y="302" class="tick" text-anchor="middle"></text>
+<text x="350.7" y="302" class="tick" text-anchor="middle"></text>
+<text x="404.0" y="302" class="tick" text-anchor="middle">8 Dec</text>
+<text x="457.3" y="302" class="tick" text-anchor="middle"></text>
+<text x="510.7" y="302" class="tick" text-anchor="middle"></text>
+<text x="564.0" y="302" class="tick" text-anchor="middle">11 Dec</text>
+<text x="617.3" y="302" class="tick" text-anchor="middle"></text>
+<text x="670.7" y="302" class="tick" text-anchor="middle"></text>
+<text x="724.0" y="302" class="tick" text-anchor="middle">14 Dec</text>
+<text x="777.3" y="302" class="tick" text-anchor="middle"></text>
+<text x="830.7" y="302" class="tick" text-anchor="middle"></text>
+<text x="884.0" y="302" class="tick" text-anchor="middle">17 Dec</text>
+<path d="M84.0,44.8 L137.3,53.9 L190.7,127.0 L244.0,218.6 L297.3,246.9 L350.7,206.0 L404.0,193.6 L457.3,195.1 L510.7,157.0 L564.0,200.0 L617.3,199.4 L670.7,191.2 L724.0,191.7 L777.3,214.4 L830.7,232.2 L884.0,235.3" class="ln sota"/>
+<circle cx="84.0" cy="44.8" r="4.5" class="pt sota" tabindex="0" data-tip="Bitcoin, 2 Dec: US$59,633"/>
+<circle cx="137.3" cy="53.9" r="4.5" class="pt sota" tabindex="0" data-tip="Bitcoin, 3 Dec: US$58,890"/>
+<circle cx="190.7" cy="127.0" r="4.5" class="pt sota" tabindex="0" data-tip="Bitcoin, 4 Dec: US$52,886"/>
+<circle cx="244.0" cy="218.6" r="4.5" class="pt sota" tabindex="0" data-tip="Bitcoin, 5 Dec: US$45,365"/>
+<circle cx="297.3" cy="246.9" r="4.5" class="pt sota" tabindex="0" data-tip="Bitcoin, 6 Dec: US$43,042"/>
+<circle cx="350.7" cy="206.0" r="4.5" class="pt sota" tabindex="0" data-tip="Bitcoin, 7 Dec: US$46,403"/>
+<circle cx="404.0" cy="193.6" r="4.5" class="pt sota" tabindex="0" data-tip="Bitcoin, 8 Dec: US$47,418"/>
+<circle cx="457.3" cy="195.1" r="4.5" class="pt sota" tabindex="0" data-tip="Bitcoin, 9 Dec: US$47,300"/>
+<circle cx="510.7" cy="157.0" r="4.5" class="pt sota" tabindex="0" data-tip="Bitcoin, 10 Dec: US$50,425"/>
+<circle cx="564.0" cy="200.0" r="4.5" class="pt sota" tabindex="0" data-tip="Bitcoin, 11 Dec: US$46,900"/>
+<circle cx="617.3" cy="199.4" r="4.5" class="pt sota" tabindex="0" data-tip="Bitcoin, 12 Dec: US$46,947"/>
+<circle cx="670.7" cy="191.2" r="4.5" class="pt sota" tabindex="0" data-tip="Bitcoin, 13 Dec: US$47,614"/>
+<circle cx="724.0" cy="191.7" r="4.5" class="pt sota" tabindex="0" data-tip="Bitcoin, 14 Dec: US$47,577"/>
+<circle cx="777.3" cy="214.4" r="4.5" class="pt sota" tabindex="0" data-tip="Bitcoin, 15 Dec: US$45,710"/>
+<circle cx="830.7" cy="232.2" r="4.5" class="pt sota" tabindex="0" data-tip="Bitcoin, 16 Dec: US$44,252"/>
+<circle cx="884.0" cy="235.3" r="4.5" class="pt sota" tabindex="0" data-tip="Bitcoin, 17 Dec: US$43,998"/>
+<text x="894.0" y="239.3" class="barval">US$43,998</text>
+<line x1="84" x2="884" y1="284" y2="284" class="axis"/>
+</svg></div>
+    <figcaption>Between daily readings the price touched about US$42,450 on 16 December and was near US$45,700 on the afternoon of 17 December. The US central bank raised interest rates on 9 December and investment funds holding Bitcoin saw withdrawals, so the encryption news is one cause among several. Source: CoinGecko, read 17 December 2026; intraday figures from Bitcoin Magazine.<sup class="ref"><a href="#src-35" aria-label="Source 35">35</a>,<a href="#src-36" aria-label="Source 36">36</a></sup></figcaption>
+  </figure>
+  <p>The people who hold the most took the warning seriously in a practical way. One analytics firm found that the amount of Bitcoin held at addresses whose public keys are visible fell by 919,000 coins between 3 and 13 December, as two large exchanges moved more than 700,000 coins to fresh addresses. Coinbase began the same on 16 December.<sup class="ref"><a href="#src-86" aria-label="Source 86">86</a>,<a href="#src-36" aria-label="Source 36">36</a></sup> That is what a prudent holder does when a lock might be weak: nobody has shown that it is.</p>
+</section>
+
+<section id="tt">
+  <p class="eyebrow">04 · At home</p>
+  <h2>Trinidad and Tobago, fifteen days after the warning</h2>
+  <p class="lede">The US warning on encryption was issued on 2 December. The wave of attacks has been building since September. This section records what can be seen of the country's response on 17 December. It is short because there is little to record.</p>
+
+  <div class="tablewrap"><table>
+    <thead><tr><th>Asked for in earlier reports</th><th>What can be seen on 17 December</th><th>Mark</th></tr></thead>
+    <tbody>
+      <tr><td>A short public statement from the Central Bank</td><td>None found. Its December items are a scholarship, an e-money registration, a conference report, a literacy event and a notice to bondholders. Its next scheduled announcement, on interest rates, is listed for 23 December.<sup class="ref"><a href="#src-87" aria-label="Source 87">87</a></sup></td><td><span class="pill miss"><i></i>Not done</span></td></tr>
+      <tr><td>One named person in charge of the encryption change</td><td>Nothing public.</td><td><span class="pill flat"><i></i>Unknown</span></td></tr>
+      <tr><td>A letter to every critical supplier, and a first inventory</td><td>Nothing public. None of the makers of core-banking or clearing software has published a plan either.</td><td><span class="pill flat"><i></i>Unknown</span></td></tr>
+      <tr><td>A certificate check ahead of the browser dates</td><td>Nothing public.</td><td><span class="pill flat"><i></i>Unknown</span></td></tr>
+      <tr><td>A payments fallback and guidance to the public</td><td>Nothing. Abroad, Canada's and New Zealand's central banks have now given such guidance.<sup class="ref"><a href="#src-12" aria-label="Source 12">12</a></sup></td><td><span class="pill miss"><i></i>Not done</span></td></tr>
+      <tr><td>A statement of cause for the First Citizens outage of 1 December</td><td>None. A search summary of the bank's notices shows a planned “system upgrades” downtime on 6 December; the page itself could not be opened.<sup class="ref"><a href="#src-88" aria-label="Source 88">88</a>,<a href="#src-89" aria-label="Source 89">89</a></sup></td><td><span class="pill miss"><i></i>Not done</span></td></tr>
+      <tr><td>The regional crisis exercise the Governor proposed</td><td>No follow-up found.<sup class="ref"><a href="#src-90" aria-label="Source 90">90</a></sup></td><td><span class="pill late"><i></i>No progress visible</span></td></tr>
+      <tr><td>Law: cyber, data protection or payments</td><td>The House sat on 15 December and passed the Finance (No. 2) Bill in a day. No cyber, data or payments bill is on the 2026 list.<sup class="ref"><a href="#src-91" aria-label="Source 91">91</a></sup></td><td><span class="pill miss"><i></i>None</span></td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">The Central Bank's and First Citizens' websites refuse automated access, so their silence is inferred from search-engine listings and the local press. An institution may have acted without saying so. Three local news sites could not be opened at all.</p>
+
+  <h3>Who has spoken, and who has not</h3>
+  <ul>
+    <li><strong>The securities regulator.</strong> On 16 December it issued its eighth investor alert, warning of scammers “increasingly exploiting social media platforms, digital messaging applications, artificial intelligence (AI) and other online technologies”.<sup class="ref"><a href="#src-20" aria-label="Source 20">20</a></sup> It is the only new official item, and it is about fraud, not about systems.</li>
+    <li><strong>The bankers' association.</strong> Its last published item is a response to the national budget on 15 October.<sup class="ref"><a href="#src-92" aria-label="Source 92">92</a></sup></li>
+    <li><strong>The ministry responsible for digital government and AI.</strong> Its last release, on 2 December, announced a plan to put more than 800 government services behind a single digital gateway and to expand AI across the public service.<sup class="ref"><a href="#src-93" aria-label="Source 93">93</a></sup> Nothing was found from it on securing that gateway against the kind of attack that shut seven American states' benefit systems this month.</li>
+    <li><strong>The press.</strong> The week's front pages were about electricity charges. The most recent local cyber story found is from 15 November.<sup class="ref"><a href="#src-94" aria-label="Source 94">94</a></sup></li>
+  </ul>
+
+  <h3>The national response team</h3>
+  <figure class="fig">
+    <h4>The national response team has relayed 16 of the 310 flaws the US has listed as under attack since March</h4>
+    <p class="sub">Flaws added to the US catalogue of those known to be under active attack, and the number named in a TT-CSIRT post, for three periods ending 16 December 2026.</p>
+    <ul class="legend">
+      <li><span class="key sq kn"></span>Added to the US list</li>
+      <li><span class="key sq k1"></span>Relayed by TT-CSIRT</li>
+    </ul>
+    <div class="plot narrow"><svg viewBox="0 0 760 148" role="img" class="chart" aria-label="Added to the US list against Relayed by TT-CSIRT">
+<text x="178" y="23.0" class="barlab strong" text-anchor="end">Since 13 March</text>
+<path d="M190,4.0 h457.3 a3,3 0 0 1 3,3 v7 a3,3 0 0 1 -3,3 h-457.3 z" class="bar" tabindex="0" data-tip="Added to the US list, 13 March to 16 December 2026: 310"/>
+<text x="658.3" y="15.0" class="barval">310</text>
+<path d="M190,21.0 h20.8 a3,3 0 0 1 3,3 v7 a3,3 0 0 1 -3,3 h-20.8 z" class="bar hl" tabindex="0" data-tip="Named in a TT-CSIRT post: 16"/>
+<text x="221.8" y="32.0" class="barval">16</text>
+<text x="178" y="71.0" class="barlab strong" text-anchor="end">Since 26 November</text>
+<path d="M190,52.0 h63.8 a3,3 0 0 1 3,3 v7 a3,3 0 0 1 -3,3 h-63.8 z" class="bar" tabindex="0" data-tip="Added to the US list, 26 November to 16 December 2026: 45"/>
+<text x="264.8" y="63.0" class="barval">45</text>
+<path d="M190,69.0 h1.0 a3,3 0 0 1 3,3 v7 a3,3 0 0 1 -3,3 h-1.0 z" class="bar hl" tabindex="0" data-tip="Named in a TT-CSIRT post: 2"/>
+<text x="202.0" y="80.0" class="barval">2</text>
+<text x="178" y="119.0" class="barlab strong" text-anchor="end">Since 11 December</text>
+<path d="M190,100.0 h34.1 a3,3 0 0 1 3,3 v7 a3,3 0 0 1 -3,3 h-34.1 z" class="bar" tabindex="0" data-tip="Added to the US list, 11 to 16 December 2026: 25"/>
+<text x="235.1" y="111.0" class="barval">25</text>
+<text x="198.0" y="128.0" class="barval">0</text>
+<line x1="190" x2="190" y1="0" y2="134" class="axis"/>
+</svg></div>
+    <figcaption>The team is not obliged to relay the US list, and many entries concern products little used here. The comparison is a measure of tempo, not of duty. Sources: US Cybersecurity and Infrastructure Security Agency catalogue, version of 16 December; TT-CSIRT posts, read 17 December 2026.<sup class="ref"><a href="#src-38" aria-label="Source 38">38</a>,<a href="#src-21" aria-label="Source 21">21</a></sup></figcaption>
+  </figure>
+  <p>The team's two advisories of 7 and 9 December were on the right subjects, and the second covered this week's main flaw within a day of the fix. Since then it has published nothing, in a week when the US list grew by 25. Its site has never published a post containing the word “quantum”.<sup class="ref"><a href="#src-21" aria-label="Source 21">21</a></sup> Its coverage since March is now 5.2%, down from 5.6% at the last count.</p>
+
+  <h3>Incidents here and nearby</h3>
+  <p>No cyber incident or bank outage in Trinidad and Tobago was found for 11 to 17 December. The tracker has no Caribbean entry for November or December, and the leak sites name no local victim.<sup class="ref"><a href="#src-3" aria-label="Source 3">3</a>,<a href="#src-4" aria-label="Source 4">4</a></sup> A regional technology roundup for the week lists no attack on a named Caribbean organisation.<sup class="ref"><a href="#src-95" aria-label="Source 95">95</a></sup> In a region with few duties to disclose, this is weak evidence of safety.</p>
+  <ul>
+    <li><strong>Barbados.</strong> The central bank said on 15 December that “a technical issue with its website has affected the publication of daily and historical exchange rates”. It gave no cause and did not call it an attack. The fault was still there on 17 December.<sup class="ref"><a href="#src-96" aria-label="Source 96">96</a></sup></li>
+    <li><strong>Jamaica.</strong> The bankers' association spoke on 8 December, and a regional AI association called on Caribbean governments and regulators to “coordinate preparations for emerging cryptographic risks” and to seek “direct technical consultation with frontier AI laboratories”.<sup class="ref"><a href="#src-97" aria-label="Source 97">97</a></sup> That is the request this series has been making of Trinidad and Tobago.</li>
+  </ul>
+
+  <h3>What reaches the country regardless</h3>
+  <div class="versus">
+    <div class="dfn">
+      <p class="cap">Already in motion</p>
+      <h4>Done to the country, not by it</h4>
+      <ul>
+        <li>Certificate suppliers are switching their customers to new chains now. Any local institution that buys from Sectigo, Amazon, Google or Cloudflare is being moved whether or not it has noticed.<sup class="ref"><a href="#src-83" aria-label="Source 83">83</a>,<a href="#src-81" aria-label="Source 81">81</a>,<a href="#src-14" aria-label="Source 14">14</a></sup></li>
+        <li>23 February and 15 March 2027 apply to every public website here.<sup class="ref"><a href="#src-19" aria-label="Source 19">19</a>,<a href="#src-18" aria-label="Source 18">18</a></sup></li>
+        <li>The Canadian parents of three local banks have been told to speed up and to include “third-party dependencies”.<sup class="ref"><a href="#src-23" aria-label="Source 23">23</a></sup></li>
+      </ul>
+    </div>
+    <div class="atk">
+      <p class="cap">Still missing</p>
+      <h4>Only local authorities can supply</h4>
+      <ul>
+        <li>A check that nothing here depends on a certificate chain or device that will break on those dates.</li>
+        <li>A decision, written down, on who may switch a system off over the holidays.</li>
+        <li>Guidance to the public on what to do if a bank is offline for a day or more.</li>
+        <li>An account of 1 December.</li>
+      </ul>
+    </div>
+  </div>
+
+  <p><strong>The Christmas window.</strong> Europe's and Switzerland's response teams both warned this week that the holiday period favours attackers, because fewer people are watching and fewer still are allowed to act.<sup class="ref"><a href="#src-33" aria-label="Source 33">33</a>,<a href="#src-32" aria-label="Source 32">32</a></sup> The same is true here, in the weeks when cash demand, card spending, salaries and pensions all peak. This is the practical risk for the next fortnight, and it has nothing to do with broken encryption.</p>
+  <p>The earlier estimates stand. Finishing the move to new encryption would take the country four to eight years at its usual pace, and about three for the core systems if treated as an emergency. Nothing seen this week shortens that, and nothing seen suggests the clock has been started.</p>
+</section>
+
+<section id="calls">
+  <p class="eyebrow">05 · The scorecard</p>
+  <h2>Checking this series' calls</h2>
+  <p class="lede">Each report records what the last one got right and wrong. The odds are the author's judgment and nothing more.</p>
+
+  <div class="tablewrap"><table>
+    <thead><tr><th>Question</th><th>11 Dec</th><th>17 Dec</th><th>Why it moved, or did not</th></tr></thead>
+    <tbody>
+      <tr><td>The weakness can be used without a quantum computer.</td><td class="num">Press only</td><td class="num">95%</td><td>A briefed company has now said so in writing, and Germany's agency says AI-driven mathematics could do this.<sup class="ref"><a href="#src-14" aria-label="Source 14">14</a>,<a href="#src-31" aria-label="Source 31">31</a></sup></td></tr>
+      <tr><td>It bears mainly on 256-bit curves; larger curves and larger RSA keys hold for now.</td><td class="num">80%</td><td class="num">85%</td><td>Every certificate authority's plan moves to the 384-bit curve or larger RSA, and the browsers accepted those plans.<sup class="ref"><a href="#src-80" aria-label="Source 80">80</a>,<a href="#src-81" aria-label="Source 81">81</a></sup></td></tr>
+      <tr><td>It is already usable by a well-funded organisation against a real 256-bit key.</td><td class="num">35%</td><td class="num">35%</td><td>Pulling both ways. The reported cost of hundreds of millions to billions is within a large state's reach. The laboratory's own head says the cryptography is not broken.<sup class="ref"><a href="#src-68" aria-label="Source 68">68</a>,<a href="#src-15" aria-label="Source 15">15</a></sup></td></tr>
+      <tr><td>The laboratories publish technical details within six months.</td><td class="num">20%</td><td class="num">15%</td><td>“Not what they are.” The cryptographers' letter went unanswered.<sup class="ref"><a href="#src-15" aria-label="Source 15">15</a>,<a href="#src-24" aria-label="Source 24">24</a></sup></td></tr>
+      <tr><td>Someone demonstrates a broken 256-bit curve key in public by the end of 2027.</td><td class="num">30%</td><td class="num">35%</td><td>Public work moved faster this week than expected, though it is still far from practical. Anthropic's head expects freely available models to find the weakness within 6 to 12 months.<sup class="ref"><a href="#src-16" aria-label="Source 16">16</a>,<a href="#src-15" aria-label="Source 15">15</a></sup></td></tr>
+      <tr><td>A 2,048-bit RSA key is publicly broken by the end of 2027.</td><td class="num">5%</td><td class="num">5%</td><td>No new claim against RSA. Authorities are raising RSA key sizes as a precaution.<sup class="ref"><a href="#src-80" aria-label="Source 80">80</a></sup></td></tr>
+      <tr><td>A national payment system or a central bank's own systems are taken down by an attack somewhere before the end of January.</td><td class="num">–</td><td class="num">25%</td><td>New. It has not happened yet in this wave. Ghana in late November was the nearest case: commercial banks went offline and the central bank capped withdrawals. Britain's prime minister puts a bank lock-out at weeks to months away.<sup class="ref"><a href="#src-13" aria-label="Source 13">13</a>,<a href="#src-41" aria-label="Source 41">41</a></sup></td></tr>
+      <tr><td>The First Citizens outage of 1 December was an ordinary failure.</td><td class="num">80%</td><td class="num">80%</td><td>No new evidence either way.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>What the last report got wrong or missed</h3>
+  <ul>
+    <li><strong>It undercounted early December by about half.</strong> It reported 143 tracker entries for 1 to 10 December and said the month was “running close to November's pace”. It warned the figure would grow. The same ten days now show roughly 280, and the month is running about 45% above November.<sup class="ref"><a href="#src-3" aria-label="Source 3">3</a></sup> The lesson is to treat the most recent week on that tracker as a floor.</li>
+    <li><strong>It expected a Canadian timetable.</strong> It listed “Canada's new timetable for its banks” as expected and said three banks here “will be bound by Canada's new dates”. The letter came the same day with no dates in it.<sup class="ref"><a href="#src-23" aria-label="Source 23">23</a></sup></li>
+    <li><strong>It missed the cost estimate.</strong> The New York Times report of 9 December was published before the last report closed and should have been in it.<sup class="ref"><a href="#src-68" aria-label="Source 68">68</a></sup></li>
+    <li><strong>Small revisions to the counts.</strong> The tracker's November total is now 488, not 465, and October's 329, not 324. The leak-site record now shows 658 victims for 1 to 10 December, not 677, because the site revises dates.<sup class="ref"><a href="#src-3" aria-label="Source 3">3</a>,<a href="#src-4" aria-label="Source 4">4</a></sup></li>
+  </ul>
+  <h3>What held</h3>
+  <ul>
+    <li>“The attacks have not slowed.” They sped up.</li>
+    <li>The certificate dates were described as fixed. They are, and every authority is on course.</li>
+    <li>The odds that the laboratories would publish were cut to 20%. Their public position has hardened since.</li>
+    <li>Trinidad and Tobago was expected to say nothing soon. It has said nothing.</li>
+  </ul>
+</section>
+
+<section id="do">
+  <p class="eyebrow">06 · Actions</p>
+  <h2>What to do before Christmas, and after</h2>
+  <p class="lede">The actions in the last two reports stand. These are the ones this week adds or makes urgent. None requires buying anything.</p>
+
+  <h3>Before Christmas</h3>
+  <ol class="actions">
+    <li><h4>Decide who may switch things off</h4><p>Every bank, utility, ministry and payment operator should name, in writing, the person on call each day of the holiday who has authority to disconnect a system, block accounts or pause payments without first finding a director. The EU's response team says to decide now what to disconnect and to keep an on-call team “with authority to act”. Switzerland's says “better down than pwned”, meaning a planned shutdown beats a takeover.<sup class="ref"><a href="#src-33" aria-label="Source 33">33</a>,<a href="#src-32" aria-label="Source 32">32</a></sup></p></li>
+    <li><h4>Apply the fixes that are already published, starting with anything that faces the internet</h4><p>The EU's team says internet-facing systems should now be fixed within a day of a patch.<sup class="ref"><a href="#src-33" aria-label="Source 33">33</a></sup> The national response team's advisory of 9 December covers this week's Microsoft flaw.<sup class="ref"><a href="#src-21" aria-label="Source 21">21</a></sup> The US list of flaws under active attack is the best free checklist there is, and it grew by 25 this week.<sup class="ref"><a href="#src-38" aria-label="Source 38">38</a></sup> The response team should relay it daily through the holiday.</p></li>
+    <li><h4>Tell the public what to do if a bank is offline</h4><p>Two central banks have now done this in a sentence each. The Central Bank's rate announcement on 23 December is a ready-made occasion. It should say that outages are possible everywhere, that deposits are not at risk from them, and what a household should keep to hand. Silence leaves the field to rumour.<sup class="ref"><a href="#src-12" aria-label="Source 12">12</a>,<a href="#src-87" aria-label="Source 87">87</a></sup></p></li>
+    <li><h4>Warn about scams that use the news</h4><p>Advice to bank customers abroad already says to ignore any call, text or email offering a “quantum upgrade” or asking them to move money to a “quantum-safe” account.<sup class="ref"><a href="#src-98" aria-label="Source 98">98</a></sup> The securities regulator's alert is a start.<sup class="ref"><a href="#src-20" aria-label="Source 20">20</a></sup> Local banks should say the same in their own channels.</p></li>
+  </ol>
+
+  <h3>Before 15 January</h3>
+  <ol class="actions" start="5" style="counter-reset:act 4">
+    <li><h4>Do the certificate check</h4><p>Unchanged from the last report, with one addition from the suppliers' own notices. Ask the certificate supplier whether any authority in the chain uses a P-256 key. Then ask the IT team two more questions: does any system, app or device of ours insist on one particular authority, and can every device we run handle the 384-bit curve? Older devices and appliances with a built-in list of trusted authorities are the places to look. Test before the supplier makes the switch, not after.<sup class="ref"><a href="#src-83" aria-label="Source 83">83</a>,<a href="#src-81" aria-label="Source 81">81</a></sup></p></li>
+    <li><h4>Slow down everything that is not a security fix</h4><p>Bank chiefs abroad are saying that the pace of change is itself causing outages.<sup class="ref"><a href="#src-53" aria-label="Source 53">53</a>,<a href="#src-13" aria-label="Source 13">13</a></sup> Over the holiday, hold back ordinary upgrades, keep applying security fixes, and make sure each one can be undone.</p></li>
+  </ol>
+
+  <h3>Before 23 February</h3>
+  <ol class="actions" start="7" style="counter-reset:act 6">
+    <li><h4>Treat 23 February, not 15 March, as the deadline</h4><p>Windows acts three weeks before the browsers. Anything that will break in March on a phone may break in February on a Windows computer.<sup class="ref"><a href="#src-19" aria-label="Source 19">19</a></sup></p></li>
+    <li><h4>Publish the account of 1 December</h4><p>Asked for in the last report and still owed.</p></li>
+    <li><h4>Put security in the digital-government plan</h4><p>Before 800 services are placed behind one gateway, the ministry should say who is responsible for its security, how fast flaws will be fixed, and what happens to payments and benefits on a day it has to be switched off.<sup class="ref"><a href="#src-93" aria-label="Source 93">93</a></sup></p></li>
+  </ol>
+
+  <div class="aside">
+    <h4>For an ordinary customer</h4>
+    <p>Nothing this week is a reason to move money on account of encryption. Keep phones, browsers and banking apps updated. Keep enough cash for a few days' needs over the holiday, as Canada's central bank governor was reported advising, and if you can, a second account or card at another institution. Ignore anyone who contacts you offering to make your account “quantum-safe”. If your bank's app is down, wait and use the branch or another card; do not follow links in messages about it.</p>
+  </div>
+</section>
+
+<section id="method">
+  <p class="eyebrow">07 · Method</p>
+  <h2>Sources, method and the incident list</h2>
+  <p>This report uses published sources read on 17 December 2026. Three research passes were run by AI research agents under the author's direction, on the encryption events, on the financial sector's response and on cyber incidents. The author downloaded and counted the tracker, leak-site, exploited-flaw and price data directly. No system was scanned or tested, and no method of attack is described.</p>
+  <p><strong>What could not be read at source.</strong> The New York Times, Bloomberg, Reuters and Financial Times reports were read through other outlets that quote them. The Bank of Canada's speech, the Senate hearing record, the US security agencies' sites, Germany's cyber agency (read through a summarising tool), the Central Bank of Trinidad and Tobago, First Citizens and three local news sites refused automated access. The television interview was read from a third-party transcript. The EU and Swiss warnings were each read through one news report. Some reports call Maryland's declaration the first by a US state over cyberattacks; that is not repeated here, because Louisiana declared one after ransomware attacks in 2019.</p>
+  <p><strong>What is judgment.</strong> All odds in Section 5, the statement that 256-bit curves are “the ones being retired in a hurry”, and the reading that the public papers are not the laboratories' method. The last rests on the authors' own numbers and on named cryptographers, none of whom has seen the laboratories' work.</p>
+  <p><strong>The counts.</strong> The incident tracker back-fills, so recent totals rise for weeks; the last report's ten-day figure roughly doubled. The tracker also changed its page layout this month and no longer prints monthly totals, so the figures here are the author's count of entries under each month. The leak-site figures are criminals' claims. Vendor measurements of AI-assisted attacks come from firms that sell protection against them.</p>
+  <p><strong>The incident list.</strong> The appendix lists 81 incidents first reported or materially updated between 11 and 17 December. It is a reading list, not a census: the tracker alone has about 100 entries for those days. “Opened” means a research agent read the source page; “summary” means the row rests on a publisher's own feed summary because the article was blocked. About 30 of the opened rows are one-line tracker entries and not the victim's own notice.</p>
+
+  <div class="tablewrap"><table>
+    <thead><tr><th>Calculation</th><th>How it was done</th></tr></thead>
+    <tbody>
+      <tr><td>Days to the dates</td><td>17 December 2026 to 25 December = 8; to 6 January 2027 = 20; to 15 January = 29; to 23 February = 68; to 15 March = 88.</td></tr>
+      <tr><td>Tracker pace</td><td>378 entries under December, read 17 December ÷ 16 days = 23.6 a day. November 488 ÷ 30 = 16.3. 23.6 ÷ 16.3 = 1.45. January 27.</td></tr>
+      <tr><td>Leak-site victims per day</td><td>Records by date posted: 991 in October ÷ 31 = 32.0; 1,216 in November ÷ 30 = 40.5; 658 in 1–10 December ÷ 10 = 65.8; 427 in 11–16 December ÷ 6 = 71.2; 1,085 ÷ 16 = 67.8.</td></tr>
+      <tr><td>Exploited flaws and national advisories</td><td>US additions from 13 March to 16 December 2026: 310; named in TT-CSIRT posts: 16 (5.2%). From 26 November: 45; covered: 2. From 11 December: 25; covered: 0.</td></tr>
+      <tr><td>Bitcoin</td><td>US$46,900 at midnight UTC on 11 December to US$43,998 on 17 December = −6.2%. From US$59,633 on 2 December = −26.2%.</td></tr>
+      <tr><td>“Eight million times”</td><td>The paper's author gives about 2 to the power 151 steps for his method against about 2 to the power 128 for the long-known one. The ratio is 2 to the power 23, about 8.4 million.</td></tr>
+      <tr><td>Certificates past the March date</td><td>Sum of the starting tables in eight filings to the browser makers, snapshot of 10 December: about 3.53 million, of which Amazon 3,480,050 = 98.6%.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Appendix: incidents looked at individually, 11 to 17 December</h3>
+  <div class="tablewrap tally"><table><thead><tr><th>Date</th><th>Organisation</th><th>Country</th><th>What happened</th><th>Route</th><th>AI link</th><th>Source</th></tr></thead><tbody>
+<tr><td class="when">10 Dec</td><td>Caixa Economica Federal</td><td>Brazil</td><td>(Reported 10 Dec, a day before the window; kept for Latin America.) Bank disabled internal systems as a month-long attack widened to procurement and legal systems; customer data used by fraudsters posing as managers; federal police investigating. Bank says no financial loss found.</td><td>–</td><td>–</td><td><a href="https://prensamercosur.org/2026/12/10/brasil-caixa-desativa-sistemas-internos-em-meio-a-ataque-hacker-que-ja-dura-mais-de-um-mes/">Prensa Mercosur</a> (opened)</td></tr>
+<tr><td class="when">11 Dec</td><td>State of Maryland (BEACON unemployment portal)</td><td>United States</td><td>Portal forced offline; governor declared a state of emergency (first US state to do so over cyberattacks) and called it a coordinated AI-driven campaign against at least 17 states&#x27; unemployment systems.</td><td>–</td><td>AI tools</td><td><a href="https://therecord.media/social-security-cuts-links-to-state-systems-unemployment">The Record</a> (opened)</td></tr>
+<tr><td class="when">11 Dec</td><td>Nine state health-insurance (ACA) marketplaces via vendor Vimo</td><td>United States</td><td>Exchanges in PA, GA, NV, VA, OR, IL, MN, NJ and NM went dark from the evening of 10 Dec amid a possible attack on a technology vendor.</td><td>supplier</td><td>–</td><td><a href="https://databreaches.net/feed/">WSJ / Becker&#x27;s via DataBreaches.net feed</a> (summary)</td></tr>
+<tr><td class="when">11 Dec</td><td>US Cyber Command and Pentagon software supply chain</td><td>United States</td><td>NBC sources: two internal Cyber Command networks accessed; Defense Dept paused software development after a separate supply-chain attack, later said the unclassified environment was restored.</td><td>–</td><td>–</td><td><a href="https://www.bleepingcomputer.com/news/security/hackers-reportedly-breach-us-cyber-command-target-pentagon/">BleepingComputer</a> (opened)</td></tr>
+<tr><td class="when">11 Dec</td><td>Principal Financial Group (follow-up)</td><td>United States</td><td>Customers locked out for more than a week after attack found 2 Dec; some systems restored by 11 Dec; cheque payments delayed; no restoration date.</td><td>–</td><td>–</td><td><a href="https://therecord.media/principal-investments-cyberattack-disruption-for-customers">The Record</a> (opened)</td></tr>
+<tr><td class="when">11 Dec</td><td>APEXX Global (payment provider) - Ryanair, Jet2, Virgin Atlantic</td><td>United Kingdom / Ireland</td><td>Database accessed about 3 Dec: roughly 500,000 Ryanair passengers, 75,000 Jet2 customers (23 with payment details), 100 Virgin Atlantic; Ryanair suspended processing through the provider.</td><td>supplier</td><td>–</td><td><a href="https://www.bleepingcomputer.com/news/security/ryanair-data-breach-at-payment-provider-impacts-500-000-passengers/">BleepingComputer</a> (opened)</td></tr>
+<tr><td class="when">11 Dec</td><td>Runa (digital gift cards)</td><td>United Kingdom</td><td>Shoppers report balances vanishing weeks after a security incident at the voucher supplier; regulator assessing reports.</td><td>–</td><td>–</td><td><a href="https://therecord.media/runa-britain-gift-card-cyberattacks">The Record</a> (opened)</td></tr>
+<tr><td class="when">11 Dec</td><td>HitoMile</td><td>Japan</td><td>About 1.29 million customer accounts exposed.</td><td>–</td><td>–</td><td><a href="https://konbriefing.com/en-topics/cyber-attacks.html">KonBriefing tracker</a> (opened)</td></tr>
+<tr><td class="when">11 Dec</td><td>Organizacion Nacional de Trasplantes</td><td>Spain</td><td>Systems slowed; organ-donation data had to be cross-checked by phone.</td><td>–</td><td>–</td><td><a href="https://konbriefing.com/en-topics/cyber-attacks.html">KonBriefing tracker</a> (opened)</td></tr>
+<tr><td class="when">11 Dec</td><td>Autonomous Province of Bolzano - South Tyrol</td><td>Italy</td><td>Several websites, servers and services taken offline; no initial evidence of data theft.</td><td>–</td><td>–</td><td><a href="https://konbriefing.com/en-topics/cyber-attacks.html">KonBriefing tracker</a> (opened)</td></tr>
+<tr><td class="when">11 Dec</td><td>Sabre Vacations / Peakwork booking platform</td><td>United States / Germany</td><td>Booking system run by a German partner unavailable to thousands of travel sellers after unauthorised access.</td><td>supplier</td><td>–</td><td><a href="https://konbriefing.com/en-topics/cyber-attacks.html">KonBriefing tracker</a> (opened)</td></tr>
+<tr><td class="when">11 Dec</td><td>Rockwood School District teachers (Anthem health savings accounts)</td><td>United States</td><td>Teachers report hundreds to thousands of dollars stolen from health savings accounts.</td><td>–</td><td>–</td><td><a href="https://databreaches.net/feed/">DataBreaches.net feed</a> (summary)</td></tr>
+<tr><td class="when">12 Dec</td><td>3,066 organisations worldwide (NemesIIS mass exploitation)</td><td>Global</td><td>Huntress: 3,395 servers at 3,066 organisations hit by 12 Dec; Sophos: 1,600 servers at 1,200 customers 8-13 Dec; a self-spreading worm confirmed by Microsoft 15 Dec; ransomware seen within 57 seconds of entry. Some but not all actors used AI frameworks.</td><td>software flaw</td><td>AI tools</td><td><a href="https://therecord.media/cisa-researchers-warn-of-ransomware-gangs-exploiting-nemesIIS">The Record</a> (opened)</td></tr>
+<tr><td class="when">12 Dec</td><td>US Social Security Administration</td><td>United States</td><td>Suspended data connections with state unemployment systems so no incident could spread; identity checks for new claims slowed. Officials say AI-backed attacks hit 17 states, 7 shut down fully.</td><td>–</td><td>AI tools</td><td><a href="https://therecord.media/social-security-cuts-links-to-state-systems-unemployment">The Record</a> (opened)</td></tr>
+<tr><td class="when">12 Dec</td><td>LOT Polish Airlines</td><td>Poland</td><td>Attackers used credentials stolen from a claims-handling provider to download some airline data before being cut off.</td><td>supplier</td><td>–</td><td><a href="https://therecord.media/poland-airline-cyberattack-europe">The Record</a> (opened)</td></tr>
+<tr><td class="when">12 Dec</td><td>Schweizerische Mobiliar</td><td>Switzerland</td><td>Data on more than 10,000 policyholders accessed; digital customer services restricted. (date approx.)</td><td>–</td><td>–</td><td><a href="https://konbriefing.com/en-topics/cyber-attacks.html">KonBriefing tracker</a> (opened)</td></tr>
+<tr><td class="when">12 Dec</td><td>All Nippon Airways and ANA Cargo</td><td>Japan</td><td>Attempted unauthorised access led to suspension of member services and domestic cargo acceptance.</td><td>–</td><td>–</td><td><a href="https://konbriefing.com/en-topics/cyber-attacks.html">KonBriefing tracker</a> (opened)</td></tr>
+<tr><td class="when">12 Dec</td><td>Klinikum Chemnitz</td><td>Germany</td><td>Highest internal escalation level declared after attack on IT systems. (date approx.)</td><td>–</td><td>–</td><td><a href="https://konbriefing.com/en-topics/cyber-attacks.html">KonBriefing tracker</a> (opened)</td></tr>
+<tr><td class="when">12 Dec</td><td>Trinity College Dublin</td><td>Ireland</td><td>Several systems offline; some examinations moved to paper. (date approx.)</td><td>–</td><td>–</td><td><a href="https://konbriefing.com/en-topics/cyber-attacks.html">KonBriefing tracker</a> (opened)</td></tr>
+<tr><td class="when">12 Dec</td><td>Danish Civil Registration System (CPR)</td><td>Denmark</td><td>Renewed attack: names, addresses and ID numbers of about 250 people accessed.</td><td>–</td><td>–</td><td><a href="https://konbriefing.com/en-topics/cyber-attacks.html">KonBriefing tracker</a> (opened)</td></tr>
+<tr><td class="when">12 Dec</td><td>Prague road authority TSK (parking system)</td><td>Czechia</td><td>Online parking system shut after suspicious access attempts; paid-parking enforcement suspended. (date approx.)</td><td>–</td><td>–</td><td><a href="https://konbriefing.com/en-topics/cyber-attacks.html">KonBriefing tracker</a> (opened)</td></tr>
+<tr><td class="when">12 Dec</td><td>Ultramar (ferry operator, Cancun)</td><td>Mexico</td><td>Booking system down; tickets issued by hand, delays. (date approx.)</td><td>–</td><td>–</td><td><a href="https://konbriefing.com/en-topics/cyber-attacks.html">KonBriefing tracker</a> (opened)</td></tr>
+<tr><td class="when">13 Dec</td><td>Wizz Air</td><td>Hungary</td><td>Separate breach exposed customer email addresses and password hashes.</td><td>–</td><td>–</td><td><a href="https://research.checkpoint.com/2026/14th-december-threat-intelligence-report/">Check Point Research</a> (opened)</td></tr>
+<tr><td class="when">13 Dec</td><td>Daol Investment &amp; Securities</td><td>South Korea</td><td>Brokerage suspended website services; initially reported no customer data exposure. (date approx.)</td><td>–</td><td>–</td><td><a href="https://konbriefing.com/en-topics/cyber-attacks.html">KonBriefing tracker</a> (opened)</td></tr>
+<tr><td class="when">13 Dec</td><td>Ministry of Justice (travel authorisation portal)</td><td>South Korea</td><td>Details of an estimated 12,000 applicants exposed; two other portals under investigation.</td><td>–</td><td>–</td><td><a href="https://konbriefing.com/en-topics/cyber-attacks.html">KonBriefing tracker</a> (opened)</td></tr>
+<tr><td class="when">14 Dec</td><td>About 80 US government bodies incl. NASA, Dept of Energy, National Park Service, Patent Office</td><td>United States</td><td>Chinese-speaking operator using ARTEX hit 80+ government sites in under 13 hours on 9-10 Dec (7 federal agencies, 3 federal courts, 10 state agencies, 45 municipal); SOCRadar counts 96 organisations with code execution.</td><td>software flaw</td><td>AI tools</td><td><a href="https://www.theregister.com/cyber-crime/2026/12/14/chinese-speaking-cyberattackers-targeted-nasa-doe-other-agencies-using-artex-kit-and-nemesiis-flaw/5316528">The Register</a> (opened)</td></tr>
+<tr><td class="when">14 Dec</td><td>Woolworths Group (follow-up)</td><td>Australia / New Zealand</td><td>Stock-exchange filing: about A$180m of sales lost to 13 Dec; distribution disrupted, manual procedures; online shopping to stay down to year-end. Cause undisclosed; PM blames AI for the national wave.</td><td>–</td><td>Suspected</td><td><a href="https://www.bleepingcomputer.com/news/security/woolworths-reports-180-million-sales-loss-after-cyberattacks/">BleepingComputer</a> (opened)</td></tr>
+<tr><td class="when">14 Dec</td><td>Origin Energy (and billing provider 1Bill)</td><td>Australia</td><td>Breached on Monday and again on Wednesday; customer names, addresses and phone numbers accessed through an online portal. (date approx.)</td><td>–</td><td>–</td><td><a href="https://therecord.media/australia-grapples-with-cyberattacks-as-pm-blames-ai">The Record / KonBriefing</a> (opened)</td></tr>
+<tr><td class="when">14 Dec</td><td>Empower Retirement</td><td>United States</td><td>Unauthorised party accessed some customer data; no funds taken. (date approx.)</td><td>–</td><td>–</td><td><a href="https://konbriefing.com/en-topics/cyber-attacks.html">KonBriefing tracker</a> (opened)</td></tr>
+<tr><td class="when">14 Dec</td><td>HyperJar (via unnamed card processor)</td><td>United Kingdom</td><td>Processor breach exposed names, addresses, card numbers and expiry dates of adults and children; card payments and transfers halted temporarily from 12 Dec.</td><td>supplier</td><td>–</td><td><a href="https://www.theregister.com/security/2026/12/17/kids-card-details-caught-up-in-hyperjar-payment-processor-breach/5317049">The Register</a> (opened)</td></tr>
+<tr><td class="when">14 Dec</td><td>Redsys (card payment platform)</td><td>Spain</td><td>Attack during Cyber Monday may have exposed details of about 500,000 bank cards; company says it neutralised an incident affecting a small share.</td><td>–</td><td>–</td><td><a href="https://databreaches.net/feed/">Anadolu via DataBreaches.net feed</a> (summary)</td></tr>
+<tr><td class="when">14 Dec</td><td>SWICA</td><td>Switzerland</td><td>Weaknesses at an external provider exposed internal documents and staff details; no policyholder data. (date approx.)</td><td>supplier</td><td>–</td><td><a href="https://konbriefing.com/en-topics/cyber-attacks.html">KonBriefing tracker</a> (opened)</td></tr>
+<tr><td class="when">14 Dec</td><td>DEUTZ (SerDia engine-diagnostics updater)</td><td>Germany</td><td>Microsoft: attacker used an agentic framework, potentially ARTEX-derived, to breach the update-hosting service; credential stealer reached 1,000+ devices at hundreds of enterprises from 2 Dec.</td><td>supplier</td><td>AI tools</td><td><a href="https://www.bleepingcomputer.com/news/security/ai-powered-attack-hijacked-deutz-serdia-updates-to-push-infostealer/">BleepingComputer</a> (opened)</td></tr>
+<tr><td class="when">14 Dec</td><td>UK Atomic Energy Authority</td><td>United Kingdom</td><td>Fusion agency shut Microsoft email and Teams as a precaution from 10 Dec; phased restoration; cause undisclosed.</td><td>–</td><td>–</td><td><a href="https://www.theregister.com/cyber-crime/2026/12/14/uk-nuclear-fusion-agency-pulls-plug-on-microsoft-services-after-cyberattack/5316366">The Register</a> (opened)</td></tr>
+<tr><td class="when">14 Dec</td><td>New Look</td><td>United Kingdom</td><td>Website and app suspended during a security investigation; stores open. (date approx.)</td><td>–</td><td>–</td><td><a href="https://konbriefing.com/en-topics/cyber-attacks.html">KonBriefing tracker</a> (opened)</td></tr>
+<tr><td class="when">14 Dec</td><td>Yotpo (reviews platform) - Barnes &amp; Noble, Liverpool FC, Wimbledon, David Jones and others</td><td>United States / global</td><td>Supplier breach exposed customer names, contacts and order details at many retailers; Barnes &amp; Noble notified customers 14 Dec.</td><td>supplier</td><td>–</td><td><a href="https://www.bleepingcomputer.com/news/security/barnes-and-noble-discloses-data-breach-exposing-customer-info/">BleepingComputer</a> (opened)</td></tr>
+<tr><td class="when">14 Dec</td><td>Travelodge</td><td>United Kingdom</td><td>Booking data accessed; online changes and cancellations suspended.</td><td>–</td><td>–</td><td><a href="https://konbriefing.com/en-topics/cyber-attacks.html">KonBriefing tracker</a> (opened)</td></tr>
+<tr><td class="when">14 Dec</td><td>Deloitte (US payroll records)</td><td>United States</td><td>Staff payroll data incl. Social Security and bank numbers accessed 21 Sept; letters sent 11 Dec.</td><td>–</td><td>–</td><td><a href="https://www.bleepingcomputer.com/news/security/deloitte-discloses-data-breach-affecting-employee-payroll-info/">BleepingComputer</a> (opened)</td></tr>
+<tr><td class="when">14 Dec</td><td>RadNet / DeepHealth</td><td>United States</td><td>SEC filing lists incidents in October, November and December exposing patient data; company reports a rise in AI-driven intrusion attempts but has not attributed these incidents to AI.</td><td>software flaw</td><td>Suspected</td><td><a href="https://therecord.media/radnet-radiology-company-reports-cyberattacks">The Record</a> (opened)</td></tr>
+<tr><td class="when">14 Dec</td><td>MedCom Solutions</td><td>United States</td><td>Patient data of about 500,000 people stolen from servers run by a third-party host.</td><td>supplier</td><td>–</td><td><a href="https://www.securityweek.com/feed/">SecurityWeek feed</a> (summary)</td></tr>
+<tr><td class="when">14 Dec</td><td>Avant (follow-up)</td><td>United States</td><td>Nearly 11 million people&#x27;s identity and banking data exposed after access through a vendor&#x27;s credentials; claimed by the n0n group.</td><td>supplier</td><td>–</td><td><a href="https://databreaches.net/feed/">Biometric Update via DataBreaches.net feed</a> (summary)</td></tr>
+<tr><td class="when">14 Dec</td><td>Aena (airport operator)</td><td>Spain</td><td>Information taken from internal document repositories; airport operations unaffected. (date approx.)</td><td>–</td><td>–</td><td><a href="https://konbriefing.com/en-topics/cyber-attacks.html">KonBriefing tracker</a> (opened)</td></tr>
+<tr><td class="when">14 Dec</td><td>Universitaet Trier</td><td>Germany</td><td>Campus management system offline, disrupting examinations.</td><td>–</td><td>–</td><td><a href="https://konbriefing.com/en-topics/cyber-attacks.html">KonBriefing tracker</a> (opened)</td></tr>
+<tr><td class="when">14 Dec</td><td>Atlas Copco Group</td><td>Sweden</td><td>Group temporarily disconnected internet-facing applications. (date approx.)</td><td>–</td><td>–</td><td><a href="https://konbriefing.com/en-topics/cyber-attacks.html">KonBriefing tracker</a> (opened)</td></tr>
+<tr><td class="when">14 Dec</td><td>Prefeitura de Cuiaba</td><td>Brazil</td><td>Two servers hit; two municipal tax services suspended. (date approx.)</td><td>–</td><td>–</td><td><a href="https://konbriefing.com/en-topics/cyber-attacks.html">KonBriefing tracker</a> (opened)</td></tr>
+<tr><td class="when">14 Dec</td><td>Mississippi Department of Transportation</td><td>United States</td><td>IT systems affected; possible data breach under investigation. (date approx.)</td><td>–</td><td>–</td><td><a href="https://konbriefing.com/en-topics/cyber-attacks.html">KonBriefing tracker</a> (opened)</td></tr>
+<tr><td class="when">14 Dec</td><td>City of West Kelowna</td><td>Canada</td><td>Municipal network intrusion; servers shut and online services unavailable. (date approx.)</td><td>–</td><td>–</td><td><a href="https://konbriefing.com/en-topics/cyber-attacks.html">KonBriefing tracker</a> (opened)</td></tr>
+<tr><td class="when">15 Dec</td><td>State of Missouri (UInteract unemployment system)</td><td>United States</td><td>Governor Kehoe declared a state of emergency on 15 Dec after the unemployment system was taken offline; at least seven states still had portal functions unavailable.</td><td>–</td><td>AI tools</td><td><a href="https://wral.com/news/ap/1256c-governors-of-missouri-and-virginia-announce-actions-over-cyberattacks-on-unemployment-systems">Associated Press via WRAL</a> (opened)</td></tr>
+<tr><td class="when">15 Dec</td><td>Commonwealth of Virginia (four state agencies)</td><td>United States</td><td>Eight systems at four agencies and an outside vendor hit last week; no personal data lost; attempt on unemployment platform failed; National Guard cyber specialists mobilised.</td><td>–</td><td>–</td><td><a href="https://wtop.com/virginia/2026/12/cyberattack-hits-4-virginia-state-agencies-prompting-new-security-measures">WTOP</a> (opened)</td></tr>
+<tr><td class="when">15 Dec</td><td>City of Omaha and Douglas County, Nebraska</td><td>United States</td><td>Attack from 13 Dec took down phones, internet and computers; offices closed, police booking on paper, jurors stood down; restoration days or weeks. IT chief called the attack volume unprecedented.</td><td>–</td><td>Suspected</td><td><a href="https://therecord.media/omaha-and-county-offices-closed-cyberattack">The Record</a> (opened)</td></tr>
+<tr><td class="when">15 Dec</td><td>Czech Interior Ministry (follow-up)</td><td>Czechia</td><td>Entry was through a police-union application using an account whose password was unchanged since 2014; PM called it systemic failure with potential knock-on to banks; full recovery may take months.</td><td>stolen credentials</td><td>–</td><td><a href="https://therecord.media/czech-republic-cyberattack-babis">The Record</a> (opened)</td></tr>
+<tr><td class="when">15 Dec</td><td>Legal Aid NSW</td><td>Australia</td><td>Voice-phishing call persuaded a staff member to grant remote access; classed as a major incident; large number of people&#x27;s data exposed.</td><td>impersonation</td><td>–</td><td><a href="https://therecord.media/australia-grapples-with-cyberattacks-as-pm-blames-ai">The Record</a> (opened)</td></tr>
+<tr><td class="when">15 Dec</td><td>nib Travel / World Nomads</td><td>Australia</td><td>Travel insurer: customer names, dates of birth and emails accessed.</td><td>–</td><td>–</td><td><a href="https://konbriefing.com/en-topics/cyber-attacks.html">KonBriefing tracker</a> (opened)</td></tr>
+<tr><td class="when">15 Dec</td><td>TAFE NSW</td><td>Australia</td><td>Email addresses and user IDs of about 1,600 students and staff accessed.</td><td>–</td><td>–</td><td><a href="https://konbriefing.com/en-topics/cyber-attacks.html">KonBriefing tracker</a> (opened)</td></tr>
+<tr><td class="when">15 Dec</td><td>MetLife</td><td>United States</td><td>SEC filing: security event on US group-benefits portals found 18 Nov; systems down under a day; some data exposed; not expected to be material.</td><td>–</td><td>–</td><td><a href="https://securityaffairs.com/205689/data-breach/after-athene-and-principal-metlife-joins-the-list-of-insurers-hit-by-cyber-attacks.html">Security Affairs</a> (opened)</td></tr>
+<tr><td class="when">15 Dec</td><td>Allstate</td><td>United States</td><td>Insurer said it believes widespread service disruptions since mid-November were caused by AI-driven cyberattacks (victim&#x27;s own assessment).</td><td>–</td><td>AI tools</td><td><a href="https://www.bleepingcomputer.com/news/security/us-justice-department-confirms-cyberattack-amid-ai-hacking-wave/">BleepingComputer</a> (opened)</td></tr>
+<tr><td class="when">15 Dec</td><td>Athene Holding</td><td>United States</td><td>SEC filing: personal data of a substantial number of individuals may have been accessed. (date approx.)</td><td>–</td><td>–</td><td><a href="https://konbriefing.com/en-topics/cyber-attacks.html">KonBriefing tracker</a> (opened)</td></tr>
+<tr><td class="when">15 Dec</td><td>Mutual of Omaha</td><td>United States</td><td>Named alongside MetLife as revealing a breach.</td><td>–</td><td>–</td><td><a href="https://databreaches.net/feed/">CNA via DataBreaches.net feed</a> (summary)</td></tr>
+<tr><td class="when">15 Dec</td><td>AJ Bell</td><td>United Kingdom</td><td>Intruder accessed account information of a &#x27;very small proportion&#x27; of customers; FCA, ICO and NCSC notified; second UK investment platform in a week.</td><td>–</td><td>–</td><td><a href="https://www.theregister.com/cyber-crime/2026/12/15/aj-bell-admits-intruder-accessed-customer-account-information/5316432">The Register</a> (opened)</td></tr>
+<tr><td class="when">15 Dec</td><td>BDO Unibank, PNB, BPI (BanKo, VYBE wallet) and others</td><td>Philippines</td><td>Several banks&#x27; apps and transfers disrupted on 15 Dec; BPI cited weaknesses at a third-party provider, restored affected BanKo balances at its own cost and suspended its VYBE wallet. No cyberattack confirmed.</td><td>–</td><td>–</td><td><a href="https://www.manilatimes.net/2026/12/17/business/top-business/digital-payment-platforms-banks-report-disruptions/2492969">The Manila Times</a> (opened)</td></tr>
+<tr><td class="when">15 Dec</td><td>Transports publics de la region lausannoise (tl)</td><td>Switzerland</td><td>Attacks on several servers took passenger information and parts of IT offline.</td><td>–</td><td>–</td><td><a href="https://konbriefing.com/en-topics/cyber-attacks.html">KonBriefing tracker</a> (opened)</td></tr>
+<tr><td class="when">15 Dec</td><td>Trend Micro (Japan)</td><td>Japan</td><td>Partner-portal names and credentials stolen from a Japanese server through NemesIIS; 50,000+ assets assessed.</td><td>software flaw</td><td>–</td><td><a href="https://www.bleepingcomputer.com/news/security/trend-micro-discloses-data-breach-after-nemesiis-attacks/">BleepingComputer</a> (opened)</td></tr>
+<tr><td class="when">15 Dec</td><td>CDS Superstores (The Range, Wilko, Homebase)</td><td>United Kingdom</td><td>Customer account and order data accessed across three chains; masked card data and encrypted passwords at The Range.</td><td>–</td><td>–</td><td><a href="https://www.infosecurity-magazine.com/news/retailers-cyber-incidents-christmas/">Infosecurity Magazine</a> (opened)</td></tr>
+<tr><td class="when">15 Dec</td><td>Sainsbury&#x27;s (Food to Order)</td><td>United Kingdom</td><td>Customers of the Christmas food pre-order service told their personal data may have been accessed.</td><td>–</td><td>–</td><td><a href="https://www.infosecurity-magazine.com/news/retailers-cyber-incidents-christmas/">Infosecurity Magazine</a> (opened)</td></tr>
+<tr><td class="when">15 Dec</td><td>Austin Health and other Victorian health services</td><td>Australia</td><td>Attackers posed as IT staff and persuaded employees to give access.</td><td>impersonation</td><td>–</td><td><a href="https://databreaches.net/feed/">The Age via DataBreaches.net feed</a> (summary)</td></tr>
+<tr><td class="when">15 Dec</td><td>eClass (school platform)</td><td>Hong Kong</td><td>Platform used by 800+ schools shut after a &#x27;malicious attack&#x27;; about 50 schools directly affected.</td><td>–</td><td>–</td><td><a href="https://konbriefing.com/en-topics/cyber-attacks.html">KonBriefing tracker</a> (opened)</td></tr>
+<tr><td class="when">16 Dec</td><td>US Department of Justice</td><td>United States</td><td>Legacy emergency-notification system breached via the NemesIIS Microsoft flaw; found by Gambit Security from exposed ARTEX logs; staff phone numbers and texts accessed; DOJ confirmed and took it offline.</td><td>software flaw</td><td>AI tools</td><td><a href="https://www.bleepingcomputer.com/news/security/us-justice-department-confirms-cyberattack-amid-ai-hacking-wave/">BleepingComputer</a> (opened)</td></tr>
+<tr><td class="when">16 Dec</td><td>Government of Alberta</td><td>Canada</td><td>Minister confirmed a cyberattack on provincial IT systems; some residents&#x27; personal information accessed.</td><td>–</td><td>–</td><td><a href="https://konbriefing.com/en-topics/cyber-attacks.html">KonBriefing tracker</a> (opened)</td></tr>
+<tr><td class="when">16 Dec</td><td>NSW Corrections (prison visitor booking database)</td><td>Australia</td><td>Nearly half a million records leaked; minister said the incident involved an &#x27;AI hackbot&#x27;.</td><td>–</td><td>AI tools</td><td><a href="https://therecord.media/australia-grapples-with-cyberattacks-as-pm-blames-ai">The Record</a> (opened)</td></tr>
+<tr><td class="when">16 Dec</td><td>NSW Police Force (third-party community portal)</td><td>Australia</td><td>Hacked third-party provider closed off; online firearm-licence payments, minor crime and other reporting unavailable.</td><td>supplier</td><td>–</td><td><a href="https://therecord.media/australia-grapples-with-cyberattacks-as-pm-blames-ai">The Record</a> (opened)</td></tr>
+<tr><td class="when">16 Dec</td><td>Axpo Holding</td><td>Switzerland</td><td>Energy group hit; power grids and plants unaffected, supply normal. (date approx.)</td><td>–</td><td>–</td><td><a href="https://konbriefing.com/en-topics/cyber-attacks.html">KonBriefing tracker</a> (opened)</td></tr>
+<tr><td class="when">16 Dec</td><td>Unnamed organisations (VMware vCenter flaw)</td><td>Global</td><td>Critical vCenter flaw exploited from 29 Nov, five days after disclosure, in what the report calls an AI-assisted attack; CISA added it to its exploited list.</td><td>software flaw</td><td>AI tools</td><td><a href="https://www.securityweek.com/feed/">SecurityWeek feed</a> (summary)</td></tr>
+<tr><td class="when">16 Dec</td><td>Hostelworld</td><td>Ireland</td><td>Flaw exploited 10 Dec; guest bookings exposed and used in WhatsApp phishing from 12 Dec.</td><td>software flaw</td><td>–</td><td><a href="https://www.bleepingcomputer.com/news/security/hostelworld-data-breach-exposes-guest-bookings-contact-details/">BleepingComputer</a> (opened)</td></tr>
+<tr><td class="when">16 Dec</td><td>OMEGA (Swatch Group)</td><td>Switzerland</td><td>Flaw in a third-party store-to-payment module exposed customer data from 2017-2021 orders; online store shut.</td><td>software flaw</td><td>–</td><td><a href="https://www.bleepingcomputer.com/news/security/luxury-watchmaker-omega-discloses-data-breach-impacting-customers/">BleepingComputer</a> (opened)</td></tr>
+<tr><td class="when">16 Dec</td><td>Resy (American Express)</td><td>United States</td><td>Suspicious activity detected; app, website and restaurant system offline for more than seven hours.</td><td>–</td><td>–</td><td><a href="https://www.bleepingcomputer.com/news/security/resy-dining-reservation-service-taken-offline-after-security-incident/">BleepingComputer</a> (opened)</td></tr>
+<tr><td class="when">16 Dec</td><td>Frontier Airlines</td><td>United States</td><td>Researchers found 742,000 booking records, some with full card details, on a hacker&#x27;s exposed server.</td><td>–</td><td>–</td><td><a href="https://databreaches.net/feed/">Cybernews via DataBreaches.net feed</a> (summary)</td></tr>
+<tr><td class="when">16 Dec</td><td>VodafoneZiggo (via vendor Frontwave)</td><td>Netherlands</td><td>Names and emails of about 148,000 customers and staff leaked through a voucher supplier.</td><td>supplier</td><td>–</td><td><a href="https://databreaches.net/feed/">DutchNews via DataBreaches.net feed</a> (summary)</td></tr>
+<tr><td class="when">16 Dec</td><td>Israeli defence-linked firm (RandReaper wiper)</td><td>Israel</td><td>ESET reported a new firmware-level data wiper used by an Iran-aligned group to destroy disks.</td><td>–</td><td>–</td><td><a href="https://www.helpnetsecurity.com/2026/12/17/randreaper-uefi-wiper-israeli-firm/">Help Net Security feed</a> (summary)</td></tr>
+<tr><td class="when">16 Dec</td><td>Brunello Cucinelli and Loro Piana (Gucci, Prada claimed)</td><td>Italy</td><td>Emperador group claims data from four fashion houses and demands US$1.55m; two confirm investigations; claims unverified.</td><td>–</td><td>–</td><td><a href="https://therecord.media/italy-fashion-ransomware-cyberattacks">The Record</a> (opened)</td></tr>
+<tr><td class="when">17 Dec</td><td>Abbott Cancer Diagnostics (formerly Exact Sciences)</td><td>United States</td><td>Notifications begun; breach reportedly affects 14.5 million people.</td><td>–</td><td>–</td><td><a href="https://www.securityweek.com/feed/">SecurityWeek feed</a> (summary)</td></tr>
+<tr><td class="when">17 Dec</td><td>Redis</td><td>United States</td><td>Two engineers&#x27; accounts hijacked; malicious workflows pushed; customer data exposed; signing key replaced.</td><td>stolen credentials</td><td>–</td><td><a href="https://www.securityweek.com/feed/">SecurityWeek feed</a> (summary)</td></tr>
+</tbody></table></div>
+
+  <h3>Sources</h3>
+  <ol class="sources">
+<li id="src-1"><span class="n">1</span>The Record, report on the US cyber agency and researchers warning of ransomware gangs using the “NemesIIS” flaw, 16 December 2026; opened. <a href="https://therecord.media/cisa-researchers-warn-of-ransomware-gangs-exploiting-nemesIIS">therecord.media</a></li>
+<li id="src-2"><span class="n">2</span>BleepingComputer, “US Justice Department confirms cyberattack amid AI hacking wave”, 16 December 2026 (relaying Reuters and Huntress figures); opened. <a href="https://www.bleepingcomputer.com/news/security/us-justice-department-confirms-cyberattack-amid-ai-hacking-wave/">bleepingcomputer.com</a></li>
+<li id="src-3"><span class="n">3</span>KonBriefing, tracker of publicly reported cyber attacks; read and counted 17 December 2026. <a href="https://konbriefing.com/en-topics/cyber-attacks.html">konbriefing.com</a></li>
+<li id="src-4"><span class="n">4</span>Ransomware.live, leak-site victim records for October to December 2026; downloaded and counted 17 December 2026. <a href="https://www.ransomware.live/">ransomware.live</a></li>
+<li id="src-5"><span class="n">5</span>The Record, report on the Social Security Administration cutting links to state unemployment systems and on Maryland's emergency, 14 December 2026; opened. <a href="https://therecord.media/social-security-cuts-links-to-state-systems-unemployment">therecord.media</a></li>
+<li id="src-6"><span class="n">6</span>Associated Press via WRAL, report on the governors of Missouri and Virginia announcing actions over cyberattacks on unemployment systems, 15 December 2026; opened. <a href="https://wral.com/news/ap/1256c-governors-of-missouri-and-virginia-announce-actions-over-cyberattacks-on-unemployment-systems">wral.com</a></li>
+<li id="src-7"><span class="n">7</span>The Record, report on Australia's wave of cyberattacks and the Prime Minister's statement, 16 December 2026; opened. <a href="https://therecord.media/australia-grapples-with-cyberattacks-as-pm-blames-ai">therecord.media</a></li>
+<li id="src-8"><span class="n">8</span>The Register, report on a Chinese-speaking operator targeting NASA, the Department of Energy and other agencies with an AI attack tool, 14 December 2026; opened. <a href="https://www.theregister.com/cyber-crime/2026/12/14/chinese-speaking-cyberattackers-targeted-nasa-doe-other-agencies-using-artex-kit-and-nemesiis-flaw/5316528">theregister.com</a></li>
+<li id="src-9"><span class="n">9</span>Infosecurity Magazine, report on US government sites compromised through the Microsoft flaw, 14 December 2026; opened. <a href="https://www.infosecurity-magazine.com/news/us-govt-sites-compromised-nemesiis/">infosecurity-magazine.com</a></li>
+<li id="src-10"><span class="n">10</span>Infosecurity Magazine, report on ReliaQuest's finding that AI attack frameworks were behind a third of critical incidents, 17 December 2026; opened. <a href="https://www.infosecurity-magazine.com/news/artexlike-frameworks-third/">infosecurity-magazine.com</a></li>
+<li id="src-11"><span class="n">11</span>The Paypers, “Group-IB finds AI agents behind rising attacks on financial firms”, 15 December 2026; opened. <a href="https://thepaypers.com/fraud-and-fincrime/news/group-ib-finds-ai-agents-behind-rising-attacks-on-financial-firms">thepaypers.com</a></li>
+<li id="src-12"><span class="n">12</span>Bloomberg, report on the Bank of Canada Governor recommending households hold cash amid cyberattack risks, 15 December 2026; seen in summary. The Bank's own pages could not be opened. <a href="https://www.bloomberg.com/news/articles/2026-12-15/bank-of-canada-chief-urges-cash-holdings-amid-cyber-attack-risks">bloomberg.com</a></li>
+<li id="src-13"><span class="n">13</span>City AM, report on the UK Prime Minister's warning that AI cyberattacks risk locking customers out of banks, 16 December 2026; opened. <a href="https://www.cityam.com/burnham-warns-ai-cyberattack-risks-locking-customers-out-of-banks/">cityam.com</a></li>
+<li id="src-14"><span class="n">14</span>Cloudflare, “Ahead of the deadline: How Cloudflare is upgrading your domain's cryptography”, 11 December 2026; opened. <a href="https://blog.cloudflare.com/pq-your-domain/">blog.cloudflare.com</a></li>
+<li id="src-15"><span class="n">15</span>The Singju Post, transcript of the interview with Anthropic's chief executive broadcast on CBS's 60 Minutes on 13 December 2026; opened. A third-party transcript. <a href="https://singjupost.com/transcript-dario-amodei-interview-with-ross-douthat-on-60-minutes/">singjupost.com</a></li>
+<li id="src-16"><span class="n">16</span>Kaiyi Zhang, “Some Progress on the Discrete Logarithm Problem”, author's own account, December 2026; opened. <a href="https://www.kaiyizhang.com/articles/discrete-logarithms.html">kaiyizhang.com</a></li>
+<li id="src-17"><span class="n">17</span>Eike Kiltz (contributor), “Elliptic Curve Discrete Logarithms in L[1/2, 2] Time”, preprint with its statement on human review, 16 December 2026; opened. <a href="https://hexagonmath.org/2612.03048v1">hexagonmath.org</a></li>
+<li id="src-18"><span class="n">18</span>Google, “Keeping HTTPS Connections Safe in Chrome”, 3 December 2026, updated 11 December 2026; opened. <a href="https://blog.google/security/keeping-https-connections-safe-in-chrome/">blog.google</a></li>
+<li id="src-19"><span class="n">19</span>Microsoft Trusted Root Program, announcements (entry of 4 December 2026); read 17 December 2026. <a href="https://github.com/TrustedRootProgram/Program-Requirements/blob/main/Announcements.md">github.com</a></li>
+<li id="src-20"><span class="n">20</span>Trinidad and Tobago Securities and Exchange Commission, “Investor Alert No. 8”, media release, 16 December 2026; opened. <a href="https://www.ttsec.org.tt/media-release-investor-alert-no-8-december-2026/">ttsec.org.tt</a></li>
+<li id="src-21"><span class="n">21</span>Trinidad and Tobago Cyber Security Incident Response Team (TT-CSIRT), advisories 463 to 465 and the site's post feed; read 17 December 2026. <a href="https://ttcsirt.gov.tt/">ttcsirt.gov.tt</a></li>
+<li id="src-22"><span class="n">22</span>FedScoop, report on the presidential memorandum on AI security threats to federal agencies, 11 December 2026; opened. <a href="https://fedscoop.com/trump-memo-agency-ai-security-threats-si/">fedscoop.com</a></li>
+<li id="src-23"><span class="n">23</span>Office of the Superintendent of Financial Institutions (Canada), “OSFI expects institutions to accelerate post-quantum cryptography (PQC) migration”, letter, 11 December 2026; opened. <a href="https://www.osfi-bsif.gc.ca/en/guidance/guidance-library/osfi-expects-institutions-accelerate-post-quantum-cryptography-pqc-migration">osfi-bsif.gc.ca</a></li>
+<li id="src-24"><span class="n">24</span>“A Statement from Cryptography Researchers”, open letter dated 11 December 2026; opened. <a href="https://cryptography-letter.ai/">cryptography-letter.ai</a></li>
+<li id="src-25"><span class="n">25</span>The Record, report on Omaha and Douglas County offices closed by a cyberattack, 16 December 2026; opened. <a href="https://therecord.media/omaha-and-county-offices-closed-cyberattack">therecord.media</a></li>
+<li id="src-26"><span class="n">26</span>TechCrunch, “A fresh wave of AI-led hacks hit dozens of U.S. government websites”, 14 December 2026; opened. <a href="https://techcrunch.com/2026/12/14/a-fresh-wave-of-ai-led-hacks-hit-dozens-of-u-s-government-websites/">techcrunch.com</a></li>
+<li id="src-27"><span class="n">27</span>BleepingComputer, “Woolworths reports $180 million sales loss after cyberattacks”, 15 December 2026; opened. <a href="https://www.bleepingcomputer.com/news/security/woolworths-reports-180-million-sales-loss-after-cyberattacks/">bleepingcomputer.com</a></li>
+<li id="src-28"><span class="n">28</span>The Register, report on the international operation against the Akira ransomware group, 14 December 2026; opened. <a href="https://www.theregister.com/cyber-crime/2026/12/14/cops-seize-3m-in-ransoms-disrupt-300-servers-and-domains-in-akira-crackdown-dubbed-operation-dystopia/5316494">theregister.com</a></li>
+<li id="src-29"><span class="n">29</span>WTOP, report on a cyberattack on four Virginia state agencies, December 2026; opened. <a href="https://wtop.com/virginia/2026/12/cyberattack-hits-4-virginia-state-agencies-prompting-new-security-measures">wtop.com</a></li>
+<li id="src-30"><span class="n">30</span>The National News Desk, report on bank regulators' testimony to the Senate Banking Committee, 15 December 2026; opened. <a href="https://thenationaldesk.com/news/politics/banking-regulators-push-to-shore-up-security-of-financial-system-amid-mounting-threats">thenationaldesk.com</a></li>
+<li id="src-31"><span class="n">31</span>Bundesamt für Sicherheit in der Informationstechnik (Germany), notice on the effects of advanced AI models on cryptography, 15 December 2026; read through a summarising tool. <a href="https://www.bsi.bund.de/DE/Service-Navi/Presse/Alle-Meldungen-News/Meldungen/2026/KI-Modelle_Kryptografie_261215.html">bsi.bund.de</a></li>
+<li id="src-32"><span class="n">32</span>The Record, report on the Swiss National Cyber Security Centre's warning of AI-driven attacks on critical infrastructure, 17 December 2026; opened. <a href="https://therecord.media/swiss-ncsc-warns-of-ai-driving-attacks-on-critical-infrastructure">therecord.media</a></li>
+<li id="src-33"><span class="n">33</span>IA en un minuto, English summary of the CERT-EU warning of 16 December 2026 on AI-run attacks over the Christmas period; opened. The CERT-EU text itself was not retrieved. <a href="https://iaenunminuto.com/en/news/2026-12-17-cert-eu-ai-cyberattacks-christmas/">iaenunminuto.com</a></li>
+<li id="src-34"><span class="n">34</span>TechCrunch, “Cybersecurity leaders are not alright”, 17 December 2026; opened. <a href="https://techcrunch.com/2026/12/17/cybersecurity-leaders-are-not-alright/">techcrunch.com</a></li>
+<li id="src-35"><span class="n">35</span>CoinGecko, Bitcoin daily prices in US dollars; read 17 December 2026. <a href="https://www.coingecko.com/en/coins/bitcoin">coingecko.com</a></li>
+<li id="src-36"><span class="n">36</span>Bitcoin Magazine, market report on Bitcoin's rebound from the 16 December low, 17 December 2026; opened. <a href="https://bitcoinmagazine.com/markets/bitcoin-price-rebounds-to-45800-from">bitcoinmagazine.com</a></li>
+<li id="src-37"><span class="n">37</span>The Register, report on ransomware groups joining attacks on the Microsoft flaw, 14 December 2026; opened. <a href="https://www.theregister.com/cyber-crime/2026/12/14/microsofts-nemesiis-nightmare-deepens-as-ransomware-crews-pile-in/5316408">theregister.com</a></li>
+<li id="src-38"><span class="n">38</span>US Cybersecurity and Infrastructure Security Agency, Known Exploited Vulnerabilities catalogue, version 2026.12.16. <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog">cisa.gov</a></li>
+<li id="src-39"><span class="n">39</span>DataBreaches.net, feed summaries of press reports (Wall Street Journal and others) on nine state health-insurance marketplaces, 15 December 2026; seen in summary. <a href="https://databreaches.net/">databreaches.net</a></li>
+<li id="src-40"><span class="n">40</span>The Record, report on the Czech Prime Minister's statement on the interior ministry attack, 16 December 2026; opened. <a href="https://therecord.media/czech-republic-cyberattack-babis">therecord.media</a></li>
+<li id="src-41"><span class="n">41</span>Newzino, running account of Ghana's bank withdrawal limits after a cyberattack, updated to 6 December 2026; opened. The Bank of Ghana's own notices were not reached. <a href="https://newzino.com/story/ghana-limits-bank-withdrawals-over-cyber-attack-targeting-financial-syste-9af192">newzino.com</a></li>
+<li id="src-42"><span class="n">42</span>Security Affairs, headline on a record batch of additions to the US exploited-flaws list, 17 December 2026; seen as a headline. <a href="https://securityaffairs.com/">securityaffairs.com</a></li>
+<li id="src-43"><span class="n">43</span>Infosecurity Magazine, report on NCC Group's November ransomware figures, 17 December 2026; opened. <a href="https://www.infosecurity-magazine.com/news/n0n-ransomware-attacks-november/">infosecurity-magazine.com</a></li>
+<li id="src-44"><span class="n">44</span>BleepingComputer, report on Microsoft's finding that an AI-assisted attack altered updates for DEUTZ diagnostic software, 15 December 2026; opened. <a href="https://www.bleepingcomputer.com/news/security/ai-powered-attack-hijacked-deutz-serdia-updates-to-push-infostealer/">bleepingcomputer.com</a></li>
+<li id="src-45"><span class="n">45</span>Reuters, “Factbox: Global finance industry grapples with surge in cyberattacks”, 14 December 2026; opened in syndication. <a href="https://wtvbam.com/2026/12/14/factbox-global-finance-industry-grapples-with-surge-in-cyberattacks/">wtvbam.com</a></li>
+<li id="src-46"><span class="n">46</span>BleepingComputer, “Ryanair data breach at payment provider impacts 500,000 passengers”, 11 December 2026; opened. <a href="https://www.bleepingcomputer.com/news/security/ryanair-data-breach-at-payment-provider-impacts-500-000-passengers/">bleepingcomputer.com</a></li>
+<li id="src-47"><span class="n">47</span>The Record, report on continuing disruption for Principal Financial customers, 11 December 2026; opened. <a href="https://therecord.media/principal-investments-cyberattack-disruption-for-customers">therecord.media</a></li>
+<li id="src-48"><span class="n">48</span>The Register, report on the breach at HyperJar's payment processor, 17 December 2026; opened. <a href="https://www.theregister.com/security/2026/12/17/kids-card-details-caught-up-in-hyperjar-payment-processor-breach/5317049">theregister.com</a></li>
+<li id="src-49"><span class="n">49</span>Security Affairs, report on MetLife's regulatory filing after Athene and Principal, 16 December 2026; opened. <a href="https://securityaffairs.com/205689/data-breach/after-athene-and-principal-metlife-joins-the-list-of-insurers-hit-by-cyber-attacks.html">securityaffairs.com</a></li>
+<li id="src-50"><span class="n">50</span>The Register, report on AJ Bell's disclosure of unauthorised access to customer accounts, 15 December 2026; opened. <a href="https://www.theregister.com/cyber-crime/2026/12/15/aj-bell-admits-intruder-accessed-customer-account-information/5316432">theregister.com</a></li>
+<li id="src-51"><span class="n">51</span>The Manila Times, report on disruptions at digital payment platforms and banks, 17 December 2026; opened. <a href="https://www.manilatimes.net/2026/12/17/business/top-business/digital-payment-platforms-banks-report-disruptions/2492969">manilatimes.net</a></li>
+<li id="src-52"><span class="n">52</span>Prensa Mercosur, report on Caixa Econômica Federal disabling internal systems during a month-long attack, 10 December 2026; opened. <a href="https://prensamercosur.org/2026/12/10/brasil-caixa-desativa-sistemas-internos-em-meio-a-ataque-hacker-que-ja-dura-mais-de-um-mes/">prensamercosur.org</a></li>
+<li id="src-53"><span class="n">53</span>NBC News, report on the Federal Reserve's Vice Chair for Supervision on AI-enabled cyberattacks, 16 December 2026; opened. <a href="https://nbcnews.com/business/economy/fed-bowman-preventing-ai-cyber-attacks-top-focus-rcna614908">nbcnews.com</a></li>
+<li id="src-54"><span class="n">54</span>Infosecurity Magazine, report on the arrest of a suspected operator of the Kazu ransomware group, December 2026; opened. <a href="https://www.infosecurity-magazine.com/news/law-enforcement-dismantles-kazu/">infosecurity-magazine.com</a></li>
+<li id="src-55"><span class="n">55</span>CyberScoop, report on Google's Gemini Titanium security model, 16 December 2026; opened. <a href="https://cyberscoop.com/google-debuts-gemini-titanium-ai-cyber-defense-fairwind-beacon/">cyberscoop.com</a></li>
+<li id="src-56"><span class="n">56</span>CyberScoop, report on four US states suing AI developers over hacking safeguards, 16 December 2026; opened. <a href="https://cyberscoop.com/four-states-sue-openai-anthropic-google-deepseek-ai-hacking-safeguards/">cyberscoop.com</a></li>
+<li id="src-57"><span class="n">57</span>The Register, report on research showing attacking AI agents are distracted by decoys, 14 December 2026; opened. <a href="https://www.theregister.com/research/2026/12/14/hostile-ai-agents-are-like-teenage-boys-easily-distracted-by-a-video-game/5316535">theregister.com</a></li>
+<li id="src-58"><span class="n">58</span>Help Net Security, report on Root Evidence's study of exploited flaws in cyber-insurance loss records, 17 December 2026; opened. <a href="https://www.helpnetsecurity.com/2026/12/17/cve-exploited-vulnerabilities-2026/">helpnetsecurity.com</a></li>
+<li id="src-59"><span class="n">59</span>Digital Today, report on central banks warning of AI hacking risks to cash withdrawals, 17 December 2026; opened. <a href="https://www.digitaltoday.co.kr/en/view/140545/central-banks-warn-of-ai-hacking-risk-that-could-block-cash-withdrawals">digitaltoday.co.kr</a></li>
+<li id="src-60"><span class="n">60</span>CTC News, report on the Bank of Canada's warnings on AI-assisted cyberattack risks to banks, 17 December 2026; opened. <a href="https://ctcnews.ca/2026/12/17/cyberattacks-bank-of-canada-ai-cyberattack-risks-banks/">ctcnews.ca</a></li>
+<li id="src-61"><span class="n">61</span>Board of Governors of the Federal Reserve System, testimony of Vice Chair for Supervision Bowman, 15 December 2026; opened. <a href="https://www.federalreserve.gov/newsevents/testimony/bowman20261215a.htm">federalreserve.gov</a></li>
+<li id="src-62"><span class="n">62</span>PostQuantum.com, note on the Central Bank of the UAE's request to the financial sector, December 2026; opened. <a href="https://postquantum.com/quantum-policy/cbuae-pqc-financial-sector/">postquantum.com</a></li>
+<li id="src-63"><span class="n">63</span>PYMNTS, report on bank regulators telling the Senate deposits are safe despite AI and quantum threats (relaying Reuters, Bloomberg and the Financial Times), 15 December 2026; opened. <a href="https://www.pymnts.com/cybersecurity/2026/banking-regulators-tell-senate-deposits-are-safe-despite-ai-and-quantum-threats/">pymnts.com</a></li>
+<li id="src-64"><span class="n">64</span>PostQuantum.com (Marin Ivezic), “After the NSA's Warning, Most Regulators Told Organizations to Go Faster and Kept Their Deadlines”, 13 December 2026; opened. <a href="https://postquantum.com/pqc-migration-timelines/pqc-response-nsa-warning/">postquantum.com</a></li>
+<li id="src-65"><span class="n">65</span>US National Institute of Standards and Technology, Computer Security Resource Center news listing; read 17 December 2026, no revised timetable posted. <a href="https://csrc.nist.gov/news">csrc.nist.gov</a></li>
+<li id="src-66"><span class="n">66</span>OODA Loop, analysis noting the US standards body's revised timetable had not been published, 17 December 2026; opened. <a href="https://oodaloop.com/analysis/disruptive-technology/quantum-moves-from-warning-to-rulebook/">oodaloop.com</a></li>
+<li id="src-67"><span class="n">67</span>Digital Journal, report on Canada's regulator telling banks and insurers to speed up encryption upgrades, 14 December 2026; opened. <a href="https://www.digitaljournal.com/article/banks-and-insurers-told-to-speed-up-encryption-upgrades/">digitaljournal.com</a></li>
+<li id="src-68"><span class="n">68</span>Cointelegraph, report relaying the New York Times of 9 December 2026 on Anthropic's cost estimate for an elliptic-curve attack, 10 December 2026; opened. <a href="https://cointelegraph.com/news/anthropics-elliptic-curve-attack-could-cost-hundreds-of-millions-to-billions">cointelegraph.com</a></li>
+<li id="src-69"><span class="n">69</span>Precursor Security, running timeline of the AI cryptography disclosures (entries for 11 and 12 December 2026 on New York, California and others); opened. <a href="https://www.precursorsecurity.com/blog/ai-cryptography-discoveries-post-quantum-live-updates">precursorsecurity.com</a></li>
+<li id="src-70"><span class="n">70</span>Cryptography Independent Review Group, list of statements; read 17 December 2026. <a href="https://cirg.org/">cirg.org</a></li>
+<li id="src-71"><span class="n">71</span>Bitcoin Magazine, report on the AI-built paper and reactions to it, 16 December 2026; opened. <a href="https://bitcoinmagazine.com/news/ai-built-paper-claims-new-method-bitcoin">bitcoinmagazine.com</a></li>
+<li id="src-72"><span class="n">72</span>Raullen Chai and Xinxin Fan, short note on the real cost of the new method on Bitcoin's curve, 16 December 2026; opened. Self-published. <a href="https://github.com/raullenchai/open-research/tree/main/secp256k1-lhalf">github.com</a></li>
+<li id="src-73"><span class="n">73</span>The Block, report on the AI-generated research and its impracticality, 16 December 2026; opened. <a href="https://www.theblock.co/news/ecosystems/2026-12-16-ai-generated-research-claims-new-theoretical-advance-in-breaking-cryptography-used-by-bitcoin-but-method-remains-impractical-455792">theblock.co</a></li>
+<li id="src-74"><span class="n">74</span>Kaiyi Zhang, repository of preprints with its notice on review status; read 17 December 2026. <a href="https://github.com/kzoacn/math">github.com</a></li>
+<li id="src-75"><span class="n">75</span>Akshima and others, “A Subexponential Time Algorithm for Elliptic Curve Discrete Logarithm”, IACR ePrint 2026/3187, approved 9 December 2026; opened. <a href="https://eprint.iacr.org/2026/3187">eprint.iacr.org</a></li>
+<li id="src-76"><span class="n">76</span>Scott Aaronson, “Kaiyi Zhang's (and GPT's) advance on elliptic curve discrete log”, Shtetl-Optimized, 16 December 2026; opened. <a href="https://scottaaronson.blog/?p=10496">scottaaronson.blog</a></li>
+<li id="src-77"><span class="n">77</span>Tim Ruffing, “Why Bitcoin needs to move off secp256k1 quickly”, Delving Bitcoin, 12 December 2026; opened. <a href="https://delvingbitcoin.org/t/why-bitcoin-needs-to-move-off-secp256k1-quickly/3588">delvingbitcoin.org</a></li>
+<li id="src-78"><span class="n">78</span>The Block, report on an Ethereum Foundation researcher's claim of an unpublished attack, 17 December 2026; opened. <a href="https://www.theblock.co/news/ecosystems/2026-12-17-ethereum-foundation-researchers-found-a-much-more-devastating-attack-on-elliptic-curve-cryptography-justin-drake-says-455926">theblock.co</a></li>
+<li id="src-79"><span class="n">79</span>Cointelegraph, report on the same webinar remarks, 17 December 2026; opened. <a href="https://cointelegraph.com/news/justin-drake-urges-tornado-cash-users-to-exit-over-the-coming-days">cointelegraph.com</a></li>
+<li id="src-80"><span class="n">80</span>Mozilla Bugzilla 2104141, Google Trust Services' plan for P-256 certificate authorities, December 2026; opened. <a href="https://bugzilla.mozilla.org/show_bug.cgi?id=2104141">bugzilla.mozilla.org</a></li>
+<li id="src-81"><span class="n">81</span>Mozilla Bugzilla 2104139, Amazon Trust Services' plan for P-256 certificate authorities, with Amazon's customer notice, December 2026; opened. <a href="https://bugzilla.mozilla.org/show_bug.cgi?id=2104139">bugzilla.mozilla.org</a></li>
+<li id="src-82"><span class="n">82</span>Mozilla Bugzilla 2104145, Sectigo's plan for P-256 certificate authorities, December 2026; opened. <a href="https://bugzilla.mozilla.org/show_bug.cgi?id=2104145">bugzilla.mozilla.org</a></li>
+<li id="src-83"><span class="n">83</span>Sectigo, “December 14 update: Deprecation of ECC P-256 issuing CAs”, 14 December 2026; opened. <a href="https://www.sectigo.com/resource-library/december-14-update-deprecation-of-ecc-p-256-issuing-cas">sectigo.com</a></li>
+<li id="src-84"><span class="n">84</span>ctlogs.dev, analysis of certificates affected by the P-256 rule, December 2026; opened. <a href="https://ctlogs.dev/blog/post-quantum-tls-certificates">ctlogs.dev</a></li>
+<li id="src-85"><span class="n">85</span>Google Chrome, list of certificate authorities in the quantum-resistant programme, version of 16 December 2026; read 17 December 2026. <a href="https://googlechrome.github.io/chromerootprogram/cqrp/policy/">googlechrome.github.io</a></li>
+<li id="src-86"><span class="n">86</span>The Block, report on CryptoQuant's figures for Bitcoin held at addresses with visible keys, 16 December 2026; opened. <a href="https://www.theblock.co/news/macro/2026-12-16-bitcoin-supply-exposed-to-quantum-risk-drops-cryptoquant-455839">theblock.co</a></li>
+<li id="src-87"><span class="n">87</span>Central Bank of Trinidad and Tobago, website items for December 2026; seen in search-engine listings on 17 December 2026 because the site refuses automated access. <a href="https://www.central-bank.org.tt/">central-bank.org.tt</a></li>
+<li id="src-88"><span class="n">88</span>First Citizens, news and notices page; seen in a search summary on 17 December 2026 because the site refuses automated access. <a href="https://www.firstcitizensgroup.com/tt/news-and-notices/">firstcitizensgroup.com</a></li>
+<li id="src-89"><span class="n">89</span>Trinidad and Tobago Guardian, “First Citizens restores online banking after outage”, 1 December 2026; seen in summary. <a href="https://www.guardian.co.tt/news/first-citizens-restores-online-banking-after-outage-6.2.2722205.6a593cfd17">guardian.co.tt</a></li>
+<li id="src-90"><span class="n">90</span>Trinidad Express, “Howai calls for regional simulation of financial crisis”, December 2026; seen in summary. <a href="https://trinidadexpress.com/business/local/howai-calls-for-regional-simulation-of-financial-crisis/article_cf3977c9-0642-4f9a-adc7-4adfe9d1ecf2.html">trinidadexpress.com</a></li>
+<li id="src-91"><span class="n">91</span>Parliament of Trinidad and Tobago, 20th sitting of the House of Representatives, 15 December 2026, and the list of bills for 2026; opened. <a href="https://www.ttparliament.org/sittings/20th-sitting-of-the-house-of-representatives-2nd-session-13th-republican-parliament/">ttparliament.org</a></li>
+<li id="src-92"><span class="n">92</span>Bankers Association of Trinidad and Tobago, list of published posts; read 17 December 2026. <a href="https://batt.org.tt/">batt.org.tt</a></li>
+<li id="src-93"><span class="n">93</span>Ministry of Public Administration and Artificial Intelligence, “Government Unveils Roadmap To Build A Digital Nation”, 2 December 2026; opened. <a href="https://mpaai.gov.tt/media-releases/government-unveils-roadmap-build-digital-nation/">mpaai.gov.tt</a></li>
+<li id="src-94"><span class="n">94</span>CNC3 (Guardian Media), site searches for local cyber and banking stories; read 17 December 2026. <a href="https://www.cnc3.co.tt/?s=cyber">cnc3.co.tt</a></li>
+<li id="src-95"><span class="n">95</span>ICT Pulse, Caribbean technology roundup for the week ending 13 December 2026; opened. <a href="https://ict-pulse.com/2026/12/roundup-for-the-week-ending-13-december-2026/">ict-pulse.com</a></li>
+<li id="src-96"><span class="n">96</span>Central Bank of Barbados, “Technical Issue Affects Posting of Exchange Rates”, press release, 15 December 2026; opened. <a href="https://www.centralbank.org.bb/news/general-press-release/technical-issue-affects-posting-of-exchange-rates">centralbank.org.bb</a></li>
+<li id="src-97"><span class="n">97</span>Jamaica Gleaner, “Banks bolster cyber defences as AI threat grows”, 8 December 2026; opened. <a href="https://jamaica-gleaner.com/article/news/20261208/banks-bolster-cyber-defences-ai-threat-grows">jamaica-gleaner.com</a></li>
+<li id="src-98"><span class="n">98</span>Banking News AI, running summary of regulators' post-quantum actions with advice to customers, updated 16 December 2026; opened. <a href="https://www.bankingnewsai.com/post-quantum-banking">bankingnewsai.com</a></li>
+</ol>
+</section>
+
+<footer>
+  <p>Economic research · Shane Dante Bideshi · 17 December 2026. Sixth report in a series that began with “Ready for machine-speed attackers?” (28–30 October 2026). It draws only on published sources, describes no method of attack and reports no technical weakness of any named system.</p>
+</footer>
+</main>
+<div id="tip" hidden></div>
+
+<script>
+
+(function(){
+  var tip=document.getElementById('tip'); if(!tip) return;
+  function show(el,x,y){tip.textContent=el.getAttribute('data-tip');tip.hidden=false;
+    var w=tip.offsetWidth,h=tip.offsetHeight,vw=window.innerWidth;
+    var left=Math.min(Math.max(8,x+14),vw-w-8),top=y-h-12; if(top<8) top=y+18;
+    tip.style.left=left+'px';tip.style.top=top+'px';}
+  function hide(){tip.hidden=true;}
+  document.addEventListener('pointermove',function(e){var el=e.target.closest&&e.target.closest('[data-tip]');
+    if(el) show(el,e.clientX,e.clientY); else hide();});
+  document.addEventListener('pointerdown',function(e){var el=e.target.closest&&e.target.closest('[data-tip]');
+    if(el) show(el,e.clientX,e.clientY); else hide();});
+  document.addEventListener('focusin',function(e){var el=e.target.closest&&e.target.closest('[data-tip]');
+    if(el){var r=el.getBoundingClientRect();show(el,r.left+r.width/2,r.top);} });
+  document.addEventListener('focusout',hide);
+  window.addEventListener('scroll',hide,{passive:true});
+})();
+
+</script>
+</body>
+</html>
